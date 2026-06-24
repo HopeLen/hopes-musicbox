@@ -1,0 +1,102 @@
+// Hope's Musicbox — Prisma schema (production: PostgreSQL)
+//
+// Mirrors the schema used by the Next.js live-preview sandbox, but with the
+// datasource provider switched to PostgreSQL for the production deployment.
+// Same models, same relations, same junction tables.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Song {
+  id        String   @id @default(cuid())
+  title     String
+  duration  Int // seconds
+  audioUrl  String // relative path to local audio file
+  mimeType  String   @default("audio/mpeg")
+  playCount Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // optional direct artist link (in addition to album membership)
+  artistId String?
+  artist   Artist? @relation(fields: [artistId], references: [id], onDelete: SetNull)
+
+  albums    SongOnAlbum[]
+  playlists SongOnPlaylist[]
+
+  @@index([title])
+  @@index([artistId])
+}
+
+model Artist {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  imageUrl  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  songs  Song[]
+  albums Album[]
+}
+
+model Album {
+  id          String   @id @default(cuid())
+  title       String
+  releaseYear Int?
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  artistId String?
+  artist   Artist? @relation(fields: [artistId], references: [id], onDelete: SetNull)
+
+  songs SongOnAlbum[]
+
+  @@index([title])
+  @@index([artistId])
+}
+
+model Playlist {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  songs SongOnPlaylist[]
+
+  @@index([name])
+}
+
+// Junction: a song belongs to an album with a track number
+model SongOnAlbum {
+  songId      String
+  albumId     String
+  trackNumber Int
+
+  song  Song  @relation(fields: [songId], references: [id], onDelete: Cascade)
+  album Album @relation(fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@id([songId, albumId])
+  @@index([albumId, trackNumber])
+}
+
+// Junction: a song appears in a playlist with an order
+model SongOnPlaylist {
+  songId     String
+  playlistId String
+  order      Int
+
+  song     Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+  playlist Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+
+  @@id([songId, playlistId])
+  @@index([playlistId, order])
+}

@@ -1,0 +1,127 @@
+// Hope's Musicbox — Prisma schema
+// Models mirror the requested schema (Song/Artist/Album/Playlist + junction tables).
+// SQLite provider is used in this sandbox; for production PostgreSQL, change the
+// datasource provider to "postgresql" (see docker-compose reference).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Song {
+  id          String   @id @default(cuid())
+  title       String
+  duration    Int // seconds
+  audioUrl    String // relative path to local audio file
+  mimeType    String @default("audio/mpeg")
+  playCount   Int     @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // optional direct artist link (in addition to album membership)
+  artistId    String?
+  artist      Artist?  @relation(fields: [artistId], references: [id], onDelete: SetNull)
+
+  albums      SongOnAlbum[]
+  playlists   SongOnPlaylist[]
+  vocalists   SongOnVocalist[]
+
+  @@index([title])
+  @@index([artistId])
+}
+
+model Artist {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  imageUrl  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  songs     Song[]
+  albums    Album[]
+}
+
+// Vocalist — a (often guest) singer featured on a song. Many Touhou circle
+// releases have different vocalists per track; this lets you browse/filter by
+// vocalist independently of the circle (Artist).
+model Vocalist {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  imageUrl  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  songs     SongOnVocalist[]
+}
+
+model Album {
+  id          String   @id @default(cuid())
+  title       String
+  releaseYear Int?
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  artistId    String?
+  artist      Artist?  @relation(fields: [artistId], references: [id], onDelete: SetNull)
+
+  songs       SongOnAlbum[]
+
+  @@index([title])
+  @@index([artistId])
+}
+
+model Playlist {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  songs       SongOnPlaylist[]
+
+  @@index([name])
+}
+
+// Junction: a song belongs to an album with a track number
+model SongOnAlbum {
+  songId      String
+  albumId     String
+  trackNumber Int
+
+  song        Song  @relation(fields: [songId], references: [id], onDelete: Cascade)
+  album       Album @relation(fields: [albumId], references: [id], onDelete: Cascade)
+
+  @@id([songId, albumId])
+  @@index([albumId, trackNumber])
+}
+
+// Junction: a song appears in a playlist with an order
+model SongOnPlaylist {
+  songId      String
+  playlistId  String
+  order       Int
+
+  song        Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+  playlist    Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+
+  @@id([songId, playlistId])
+  @@index([playlistId, order])
+}
+
+// Junction: a song features one or more vocalists (many-to-many)
+model SongOnVocalist {
+  songId     String
+  vocalistId String
+
+  song        Song      @relation(fields: [songId], references: [id], onDelete: Cascade)
+  vocalist    Vocalist  @relation(fields: [vocalistId], references: [id], onDelete: Cascade)
+
+  @@id([songId, vocalistId])
+  @@index([vocalistId])
+}

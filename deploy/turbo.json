@@ -1,0 +1,52 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": ["**/.env.*local"],
+  "globalEnv": [
+    "NODE_ENV",
+    "DATABASE_URL",
+    "MUSICBOX_ADMIN_PASSWORD",
+    "MUSICBOX_JWT_SECRET",
+    "MUSICBOX_AUDIO_DIR",
+    "MUSICBOX_ARTWORK_DIR",
+    "PORT",
+    "CF_TUNNEL_TOKEN",
+    "DOMAIN"
+  ],
+  "pipeline": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".next/**", "build/**"],
+      "env": [
+        "DATABASE_URL",
+        "MUSICBOX_ADMIN_PASSWORD",
+        "MUSICBOX_JWT_SECRET",
+        "MUSICBOX_AUDIO_DIR",
+        "MUSICBOX_ARTWORK_DIR",
+        "PORT"
+      ]
+    },
+    "lint": {
+      "dependsOn": ["^build"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "start": {
+      "dependsOn": ["build"],
+      "cache": false,
+      "persistent": true
+    },
+    "prisma:generate": {
+      "cache": false
+    },
+    "prisma:migrate": {
+      "cache": false,
+      "persistent": true
+    },
+    "db:push": {
+      "cache": false,
+      "persistent": true
+    }
+  }
+}

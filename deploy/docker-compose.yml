@@ -1,0 +1,116 @@
+# Hope's Musicbox — Production self-hosting stack
+#
+# This is the production reference deployment the user originally requested:
+#   - PostgreSQL 15          (data volume at /mnt/musicbox/db, NO host port)
+#   - Express+Prisma API     (port 8080, internal docker network only)
+#   - React/Vite frontend    (served by nginx, port 80, internal)
+#   - Caddy                  (80:80 + 443:443 public, auto HTTPS, reverse proxy)
+#   - cloudflared            (Cloudflare Tunnel — no inbound router port-forward needed)
+#
+# Bring up with:
+#   cp .env.example .env  &&  edit .env
+#   docker compose up -d --build
+#
+# Required host directories (create them first):
+#   sudo mkdir -p /mnt/musicbox/{audio,artwork,db}
+#   sudo chown -R 1000:1000 /mnt/musicbox   # or whatever UID the containers run as
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: musicbox-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - /mnt/musicbox/db:/var/lib/postgresql/data
+    # Deliberately NOT publishing 5432 to the host — only the backend on the
+    # internal docker network can reach it. (If you need to inspect from the
+    # host temporarily, use `docker compose exec db psql -U $POSTGRES_USER`.)
+    networks:
+      - musicbox-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ../apps/api
+      dockerfile: Dockerfile
+    container_name: musicbox-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
+      MUSICBOX_ADMIN_PASSWORD: ${MUSICBOX_ADMIN_PASSWORD}
+      MUSICBOX_JWT_SECRET: ${MUSICBOX_JWT_SECRET}
+      MUSICBOX_AUDIO_DIR: /app/audio
+      MUSICBOX_ARTWORK_DIR: /app/artwork
+      NODE_ENV: production
+      PORT: "8080"
+    volumes:
+      - /mnt/musicbox/audio:/app/audio
+      - /mnt/musicbox/artwork:/app/artwork
+    # Port 8080 is only reachable inside the docker network — Caddy proxies to it.
+    expose:
+      - "8080"
+    networks:
+      - musicbox-net
+
+  frontend:
+    build:
+      context: ../apps/frontend
+      dockerfile: Dockerfile
+    container_name: musicbox-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    expose:
+      - "80"
+    networks:
+      - musicbox-net
+
+  caddy:
+    image: caddy:alpine
+    container_name: musicbox-caddy
+    restart: unless-stopped
+    depends_on:
+      - frontend
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # If you'd rather use a Cloudflare Origin CA cert instead of Let's Encrypt,
+      # drop cert.pem + key.pem into ./caddy-certs/ and uncomment the line below,
+      # then add `tls /etc/caddy/cert.pem /etc/caddy/key.pem` inside the site block.
+      # - ./caddy-certs:/etc/caddy/certs:ro
+    networks:
+      - musicbox-net
+
+  cloudflared:
+    # Cloudflare Tunnel — exposes the Caddy service to the internet via an
+    # outbound tunnel from your home lab. NO inbound port forwarding on your
+    # router is required (or even used — the public 80/443 above are bound to
+    # your LAN, the tunnel is what makes them reachable from the public domain).
+    image: cloudflare/cloudflared:latest
+    container_name: musicbox-cloudflared
+    restart: unless-stopped
+    command: tunnel run
+    environment:
+      CF_TUNNEL_TOKEN: ${CF_TUNNEL_TOKEN}
+    depends_on:
+      - caddy
+    networks:
+      - musicbox-net
+
+networks:
+  musicbox-net:
+    driver: bridge
