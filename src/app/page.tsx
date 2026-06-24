@@ -14,6 +14,7 @@ import { AudioPlayer } from '@/components/musicbox/AudioPlayer'
 import { Sidebar } from '@/components/musicbox/Sidebar'
 import { BottomBar } from '@/components/musicbox/BottomBar'
 import { LoginScreen } from '@/components/musicbox/LoginScreen'
+import { MobileApp } from '@/components/mobile/MobileApp'
 import { HomeView } from '@/components/musicbox/views/HomeView'
 import { SearchView } from '@/components/musicbox/views/SearchView'
 import { LibraryView } from '@/components/musicbox/views/LibraryView'
@@ -22,7 +23,7 @@ import { PlaylistView } from '@/components/musicbox/views/PlaylistView'
 import { ArtistView } from '@/components/musicbox/views/ArtistView'
 import { VocalistView } from '@/components/musicbox/views/VocalistView'
 import { Button } from '@/components/ui/button'
-import { LogIn, Music2, Menu, X } from 'lucide-react'
+import { LogIn, Music2, Menu, X, Smartphone, Monitor } from 'lucide-react'
 
 export default function Home() {
   const view = useUIStore((s) => s.view)
@@ -30,6 +31,7 @@ export default function Home() {
   const refresh = useAuthStore((s) => s.refresh)
   const [loginOpen, setLoginOpen] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [device, setDevice] = useState<'web' | 'mobile'>('web')
 
   // Persist/restore token across reloads (in-memory + localStorage mirror).
   useEffect(() => {
@@ -52,9 +54,42 @@ export default function Home() {
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-background text-foreground">
-      {/* Hidden audio element bound to the player store — top-level so it never unmounts */}
+      {/* Hidden audio element bound to the player store — top-level so it never unmounts.
+          Shared by BOTH the web layout and the mobile preview, so playback is
+          continuous when you flip between them. */}
       <AudioPlayer />
 
+      {/* Mobile preview takes over the whole viewport */}
+      {device === 'mobile' ? (
+        <div className="flex flex-1 flex-col overflow-hidden">
+          <header className="flex items-center justify-between gap-3 border-b border-sidebar-border bg-sidebar/60 px-4 py-2.5">
+            <div className="flex items-center gap-2">
+              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                <Music2 className="h-3.5 w-3.5" />
+              </div>
+              <span className="text-sm font-bold">Mobile preview</span>
+              <span className="hidden text-xs text-muted-foreground sm:inline">
+                · React Native app mirror (real audio plays)
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <DeviceToggle device={device} setDevice={setDevice} />
+              {authStatus === 'unauthenticated' ? (
+                <Button variant="outline" size="sm" onClick={() => setLoginOpen(true)}>
+                  <LogIn className="mr-2 h-4 w-4" /> Login
+                </Button>
+              ) : (
+                <div className="flex items-center gap-2 rounded-full bg-primary/15 px-3 py-1 text-xs font-medium text-primary">
+                  <span className="h-1.5 w-1.5 rounded-full bg-primary" /> Admin
+                </div>
+              )}
+            </div>
+          </header>
+          <MobileApp />
+          <LoginScreen open={loginOpen} onOpenChange={setLoginOpen} />
+        </div>
+      ) : (
+        <>
       {/* Main row: sidebar + content */}
       <div className="flex flex-1 overflow-hidden">
         {/* Desktop sidebar */}
@@ -103,16 +138,19 @@ export default function Home() {
               <BreadcrumbView />
             </div>
 
-            {authStatus === 'unauthenticated' && (
-              <Button variant="outline" size="sm" onClick={() => setLoginOpen(true)}>
-                <LogIn className="mr-2 h-4 w-4" /> Admin login
-              </Button>
-            )}
-            {authStatus === 'authenticated' && (
-              <div className="flex items-center gap-2 rounded-full bg-primary/15 px-3 py-1 text-xs font-medium text-primary">
-                <span className="h-1.5 w-1.5 rounded-full bg-primary" /> Admin
-              </div>
-            )}
+            <div className="flex items-center gap-2">
+              <DeviceToggle device={device} setDevice={setDevice} />
+              {authStatus === 'unauthenticated' && (
+                <Button variant="outline" size="sm" onClick={() => setLoginOpen(true)}>
+                  <LogIn className="mr-2 h-4 w-4" /> Admin login
+                </Button>
+              )}
+              {authStatus === 'authenticated' && (
+                <div className="flex items-center gap-2 rounded-full bg-primary/15 px-3 py-1 text-xs font-medium text-primary">
+                  <span className="h-1.5 w-1.5 rounded-full bg-primary" /> Admin
+                </div>
+              )}
+            </div>
           </header>
 
           {/* Scrollable view */}
@@ -126,6 +164,8 @@ export default function Home() {
       <BottomBar />
 
       <LoginScreen open={loginOpen} onOpenChange={setLoginOpen} />
+      </>
+      )}
     </div>
   )
 }
@@ -182,4 +222,37 @@ function renderView(view: ReturnType<typeof useUIStore.getState>['view']) {
     default:
       return <HomeView />
   }
+}
+
+function DeviceToggle({
+  device,
+  setDevice,
+}: {
+  device: 'web' | 'mobile'
+  setDevice: (d: 'web' | 'mobile') => void
+}) {
+  return (
+    <div className="flex items-center rounded-full bg-white/5 p-0.5 text-xs">
+      <button
+        onClick={() => setDevice('web')}
+        className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium transition-colors ${
+          device === 'web' ? 'bg-white/10 text-foreground' : 'text-muted-foreground'
+        }`}
+        aria-label="Desktop view"
+      >
+        <Monitor className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">Web</span>
+      </button>
+      <button
+        onClick={() => setDevice('mobile')}
+        className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium transition-colors ${
+          device === 'mobile' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
+        }`}
+        aria-label="Mobile view"
+      >
+        <Smartphone className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">Mobile</span>
+      </button>
+    </div>
+  )
 }

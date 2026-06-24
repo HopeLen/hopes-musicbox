@@ -203,3 +203,48 @@ Work Log:
 
 Stage Summary:
 - Project is complete and documented. All three requested enhancements (YouTube import, vocalist support, purple theme) are implemented and browser-verified. README is comprehensive.
+
+---
+Task ID: 9 (mobile app)
+Agent: main (orchestrator)
+Task: React Native mobile app + in-browser mobile preview
+
+Work Log (React Native app — /mobile):
+- Scaffolded Expo SDK 52 + RN 0.76 project: package.json, app.json (dark theme, background audio), tsconfig, babel.config.
+- src/theme.ts: purple-accent dark theme matching the web app.
+- src/types.ts: DTO types identical to web's src/lib/types.ts.
+- src/config.ts: API_BASE_URL (EXPO_PUBLIC_API_BASE_URL env override).
+- src/api/client.ts: fetch wrapper + JWT (expo-secure-store) + all endpoints + streamUrl()/artworkUrl() helpers.
+- src/store/playerStore.ts: Zustand player store bound to react-native-track-player (native audio queue, Range-seeking, background playback, lock-screen media-session controls); playSong/playQueue/togglePlay/next/prev/seek/setVolume/cycleRepeat/toggleShuffle/addToQueue.
+- src/store/authStore.ts: login/logout/init (loads JWT from secure store on boot).
+- src/store/playbackService.ts: registers TrackPlayer event -> store bridge (PlaybackState/ProgressUpdated/TrackChanged/Remote*).
+- src/navigation/RootNavigator.tsx: bottom tabs (Home/Search/Library) + native stack (Album/Playlist/Artist/Vocalist) + modals (NowPlaying/Login).
+- src/components/: ArtworkImage (expo-image + gradient fallback), SongRow (play overlay + eq bars), MediaCard (album/playlist card), MiniPlayer (above tab bar).
+- src/screens/: HomeScreen (greeting, stats, top songs/vocalists, recent albums/playlists/songs), SearchScreen (debounced), LibraryScreen (5 tabs: Albums/Artists/Vocalists/Playlists/Songs), AlbumScreen, PlaylistScreen, ArtistScreen, VocalistScreen, NowPlayingScreen (full-screen art + scrub + volume + shuffle/repeat), LoginScreen.
+- src/App.tsx: boots TrackPlayer + auth, renders RootNavigator.
+- mobile/README.md: setup, config, playback explanation, build instructions, troubleshooting.
+- Added @react-native-community/slider + lucide-react-native to deps.
+
+Work Log (in-browser mobile preview — src/components/mobile/):
+- src/store/mobileNavStore.ts: in-memory nav (tabs + stack + NowPlaying modal) mirroring React Navigation.
+- src/components/mobile/MobileApp.tsx: phone bezel (390x844, notch, home indicator) + screen router; REUSES the web app's usePlayerStore so real audio plays.
+- src/components/mobile/screens/: MobileStatusBar (fake iOS status bar), MobileTabBar (Home/Search/Library), MobileMiniPlayer (above tab bar, opens NowPlaying), MobileHomeScreen, MobileSearchScreen, MobileLibraryScreen, MobileAlbumScreen, MobilePlaylistScreen, MobileVocalistScreen, MobileArtistScreen, MobileNowPlayingScreen (full-screen overlay with art + scrub + volume + transport).
+- All mobile screens reuse the same API client + player store as the web app — tapping a song streams real audio through the shared <audio> element.
+
+Work Log (integration):
+- src/app/page.tsx: added device toggle (Web/Monitor ↔ Mobile/Smartphone) in the header; when Mobile is selected, renders MobileApp fullscreen instead of the web layout. The <audio> element stays mounted at the top level in both modes so playback is continuous across the toggle.
+- eslint.config.mjs: added mobile/** and deploy/** to ignores (separate projects, different lint rules).
+
+Work Log (verify):
+- Browser: toggled to Mobile — phone frame renders with notch, status bar, greeting, stat pills, Top played, Recent songs, bottom tab bar.
+- Tapped "Floating Worlds" -> audio played (t=2.3s, dur=48s, playing=true).
+- Mini-player appeared showing "Floating Worlds · Kai Sunaga".
+- Clicked mini-player -> NowPlaying full-screen overlay opened (artwork, title, Seek slider, Volume slider, transport).
+- Library tab -> showed all 5 sub-tabs + album grid (Paper Lanterns, Chasing Daylight, Neon Horizon, Velvet Rain).
+- Search tab -> typed "midnight" -> 6 results with Songs section.
+- Toggled back to Web -> web layout restored (sidebar, greeting, Top played).
+- No console errors throughout. Lint: 0 errors, 0 warnings.
+
+Stage Summary:
+- Complete React Native (Expo) mobile app in /mobile (runnable with `npx expo start`).
+- Live in-browser mobile preview accessible via the Web/Mobile toggle in the header — fully interactive, real audio playback.
