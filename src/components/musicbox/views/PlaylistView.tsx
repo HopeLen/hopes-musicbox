@@ -1,29 +1,29 @@
-'use client'
+"use client";
 
 // Hope's Musicbox — Playlist detail view.
 // Hero header + song list + add-songs picker (search songs to add) + delete.
 
-import { useEffect, useState } from 'react'
-import { api } from '@/lib/api/client'
-import { useUIStore } from '@/store/uiStore'
-import { usePlayerStore } from '@/store/playerStore'
-import { useAuthStore } from '@/store/authStore'
-import { useAddToPlaylist } from '@/store/addToPlaylistStore'
-import type { PlaylistWithSongsDTO, SongDTO } from '@/lib/types'
-import { playlistArtwork } from '@/lib/api/artwork'
-import { ArtworkImage } from '@/components/musicbox/ArtworkImage'
-import { SongRow } from '@/components/musicbox/SongRow'
-import { EmptyState } from './shared'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api/client";
+import { useUIStore } from "@/store/uiStore";
+import { usePlayerStore } from "@/store/playerStore";
+import { useAuthStore } from "@/store/authStore";
+import { useAddToPlaylist } from "@/store/addToPlaylistStore";
+import type { PlaylistWithSongsDTO, SongDTO } from "@/lib/types";
+import { playlistArtwork } from "@/lib/api/artwork";
+import { ArtworkImage } from "@/components/musicbox/ArtworkImage";
+import { SongRow } from "@/components/musicbox/SongRow";
+import { EmptyState } from "./shared";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
-} from '@/components/ui/dialog'
-import { ScrollArea } from '@/components/ui/scroll-area'
+} from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Play,
   Pause,
@@ -34,8 +34,8 @@ import {
   Trash2,
   X,
   Loader2,
-} from 'lucide-react'
-import { useToast } from '@/hooks/use-toast'
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,33 +45,36 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+} from "@/components/ui/alert-dialog";
 
 export function PlaylistView({ id }: { id: string }) {
-  const back = useUIStore((s) => s.back)
-  const go = useUIStore((s) => s.go)
-  const playQueue = usePlayerStore((s) => s.playQueue)
-  const togglePlay = usePlayerStore((s) => s.togglePlay)
-  const currentSong = usePlayerStore((s) => s.currentSong)
-  const isPlaying = usePlayerStore((s) => s.isPlaying)
-  const queue = usePlayerStore((s) => s.queue)
-  const authStatus = useAuthStore((s) => s.status)
+  const back = useUIStore((s) => s.back);
+  const go = useUIStore((s) => s.go);
+  const playQueue = usePlayerStore((s) => s.playQueue);
+  const togglePlay = usePlayerStore((s) => s.togglePlay);
+  const currentSong = usePlayerStore((s) => s.currentSong);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const queue = usePlayerStore((s) => s.queue);
+  const authStatus = useAuthStore((s) => s.status);
 
-  const [playlist, setPlaylist] = useState<PlaylistWithSongsDTO | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [addOpen, setAddOpen] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const { toast } = useToast()
+  const [playlist, setPlaylist] = useState<PlaylistWithSongsDTO | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [addOpen, setAddOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const { toast } = useToast();
 
   const load = () => {
-    setLoading(true)
-    api.playlist(id).then(setPlaylist).finally(() => setLoading(false))
-  }
+    setLoading(true);
+    api
+      .playlist(id)
+      .then(setPlaylist)
+      .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
-    load()
-  }, [id])
+    load();
+  }, [id]);
 
   if (loading) {
     return (
@@ -85,57 +88,76 @@ export function PlaylistView({ id }: { id: string }) {
         </div>
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-14 animate-pulse rounded-md bg-white/[0.03]" />
+            <div
+              key={i}
+              className="h-14 animate-pulse rounded-md bg-white/[0.03]"
+            />
           ))}
         </div>
       </div>
-    )
+    );
   }
 
   if (!playlist) {
-    return <EmptyState icon={<ListMusic className="h-8 w-8" />} title="Playlist not found" />
+    return (
+      <EmptyState
+        icon={<ListMusic className="h-8 w-8" />}
+        title="Playlist not found"
+      />
+    );
   }
 
-  const songs = playlist.songs.map((t) => t.song)
+  const songs = playlist.songs.map((t) => t.song);
   const isPlaylistPlaying =
     songs.length > 0 &&
     songs.some((s) => s.id === currentSong?.id) &&
     queue.length === songs.length &&
-    isPlaying
+    isPlaying;
 
   const handlePlay = () => {
-    if (songs.some((s) => s.id === currentSong?.id) && queue.length === songs.length) {
-      togglePlay()
+    if (
+      songs.some((s) => s.id === currentSong?.id) &&
+      queue.length === songs.length
+    ) {
+      togglePlay();
     } else if (songs[0]) {
-      playQueue(songs, 0)
+      playQueue(songs, 0);
     }
-  }
+  };
 
   const handleRemove = async (songId: string) => {
     try {
-      const updated = await api.removeSongFromPlaylist(playlist.id, songId)
-      setPlaylist(updated)
-      toast({ title: 'Removed from playlist' })
+      const updated = await api.removeSongFromPlaylist(playlist.id, songId);
+      setPlaylist(updated);
+      toast({ title: "Removed from playlist" });
     } catch (e) {
-      toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' })
+      toast({
+        title: "Failed",
+        description: (e as Error).message,
+        variant: "destructive",
+      });
     }
-  }
+  };
 
   const handleDelete = async () => {
-    setDeleting(true)
+    setDeleting(true);
     try {
-      await api.deletePlaylist(playlist.id)
-      toast({ title: 'Playlist deleted' })
-      go({ name: 'library', tab: 'playlists' })
+      await api.deletePlaylist(playlist.id);
+      toast({ title: "Playlist deleted" });
+      go({ name: "library", tab: "playlists" });
     } catch (e) {
-      toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' })
+      toast({
+        title: "Failed",
+        description: (e as Error).message,
+        variant: "destructive",
+      });
     } finally {
-      setDeleting(false)
-      setConfirmDelete(false)
+      setDeleting(false);
+      setConfirmDelete(false);
     }
-  }
+  };
 
-  const canManage = authStatus === 'authenticated'
+  const canManage = authStatus === "authenticated";
 
   return (
     <div className="mbx-fade-in space-y-6">
@@ -160,12 +182,16 @@ export function PlaylistView({ id }: { id: string }) {
           <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Playlist
           </div>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-5xl">{playlist.name}</h1>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-5xl">
+            {playlist.name}
+          </h1>
           {playlist.description && (
-            <p className="mt-2 clamp-2 text-sm text-muted-foreground">{playlist.description}</p>
+            <p className="mt-2 clamp-2 text-sm text-muted-foreground">
+              {playlist.description}
+            </p>
           )}
           <div className="mt-3 text-sm text-muted-foreground">
-            {songs.length} song{songs.length !== 1 ? 's' : ''}
+            {songs.length} song{songs.length !== 1 ? "s" : ""}
           </div>
         </div>
       </div>
@@ -177,7 +203,7 @@ export function PlaylistView({ id }: { id: string }) {
           disabled={songs.length === 0}
           size="lg"
           className="h-12 w-12 rounded-full p-0"
-          aria-label={isPlaylistPlaying ? 'Pause' : 'Play playlist'}
+          aria-label={isPlaylistPlaying ? "Pause" : "Play playlist"}
         >
           {isPlaylistPlaying ? (
             <Pause className="h-5 w-5 fill-current" />
@@ -187,7 +213,11 @@ export function PlaylistView({ id }: { id: string }) {
         </Button>
         {canManage && (
           <>
-            <Button variant="outline" size="sm" onClick={() => setAddOpen(true)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setAddOpen(true)}
+            >
               <Plus className="mr-2 h-4 w-4" /> Add songs
             </Button>
             <Button
@@ -207,7 +237,9 @@ export function PlaylistView({ id }: { id: string }) {
         <EmptyState
           icon={<ListMusic className="h-8 w-8" />}
           title="This playlist is empty"
-          description={canManage ? 'Add songs with the “Add songs” button.' : undefined}
+          description={
+            canManage ? "Add songs with the “Add songs” button." : undefined
+          }
         />
       ) : (
         <div className="rounded-lg bg-white/[0.02] p-2">
@@ -218,7 +250,14 @@ export function PlaylistView({ id }: { id: string }) {
           </div>
           {songs.map((song, i) => (
             <div key={song.id} className="group relative">
-              <SongRow song={song} index={i + 1} queue={songs} onAddToPlaylist={(s) => useAddToPlaylist.getState().open(s)} canEdit={canManage} canDelete={false} />
+              <SongRow
+                song={song}
+                index={i + 1}
+                queue={songs}
+                onAddToPlaylist={(s) => useAddToPlaylist.getState().open(s)}
+                canEdit={canManage}
+                canDelete={false}
+              />
               {canManage && (
                 <button
                   onClick={() => handleRemove(song.id)}
@@ -246,7 +285,8 @@ export function PlaylistView({ id }: { id: string }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete “{playlist.name}”?</AlertDialogTitle>
             <AlertDialogDescription>
-              The playlist will be removed. The songs themselves stay in your library.
+              The playlist will be removed. The songs themselves stay in your
+              library.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -256,14 +296,18 @@ export function PlaylistView({ id }: { id: string }) {
               disabled={deleting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {deleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+              {deleting ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="mr-2 h-4 w-4" />
+              )}
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  )
+  );
 }
 
 function AddSongsDialog({
@@ -273,26 +317,26 @@ function AddSongsDialog({
   existingIds,
   onAdded,
 }: {
-  open: boolean
-  onOpenChange: (v: boolean) => void
-  playlistId: string
-  existingIds: Set<string>
-  onAdded: () => void
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  playlistId: string;
+  existingIds: Set<string>;
+  onAdded: () => void;
 }) {
-  const [q, setQ] = useState('')
-  const [results, setResults] = useState<SongDTO[]>([])
-  const [loading, setLoading] = useState(false)
-  const [adding, setAdding] = useState<string | null>(null)
-  const { toast } = useToast()
+  const [q, setQ] = useState("");
+  const [results, setResults] = useState<SongDTO[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [adding, setAdding] = useState<string | null>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
-    if (!open) return
-    setLoading(true)
+    if (!open) return;
+    setLoading(true);
     api
       .songs({ pageSize: 100 })
       .then((r) => setResults(r.items))
-      .finally(() => setLoading(false))
-  }, [open])
+      .finally(() => setLoading(false));
+  }, [open]);
 
   const filtered = q.trim()
     ? results.filter(
@@ -300,27 +344,33 @@ function AddSongsDialog({
           s.title.toLowerCase().includes(q.toLowerCase()) ||
           s.artist?.name?.toLowerCase().includes(q.toLowerCase()),
       )
-    : results
+    : results;
 
   const handleAdd = async (songId: string) => {
-    setAdding(songId)
+    setAdding(songId);
     try {
-      await api.addSongToPlaylist(playlistId, songId)
-      toast({ title: 'Added to playlist' })
-      onAdded()
+      await api.addSongToPlaylist(playlistId, songId);
+      toast({ title: "Added to playlist" });
+      onAdded();
     } catch (e) {
-      toast({ title: 'Failed', description: (e as Error).message, variant: 'destructive' })
+      toast({
+        title: "Failed",
+        description: (e as Error).message,
+        variant: "destructive",
+      });
     } finally {
-      setAdding(null)
+      setAdding(null);
     }
-  }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Add songs</DialogTitle>
-          <DialogDescription>Search and pick songs to add to this playlist.</DialogDescription>
+          <DialogDescription>
+            Search and pick songs to add to this playlist.
+          </DialogDescription>
         </DialogHeader>
         <Input
           placeholder="Filter songs…"
@@ -331,39 +381,49 @@ function AddSongsDialog({
         <ScrollArea className="musicbox-scroll max-h-80">
           <div className="flex flex-col gap-1 pr-2">
             {loading ? (
-              <div className="py-8 text-center text-sm text-muted-foreground">Loading…</div>
+              <div className="py-8 text-center text-sm text-muted-foreground">
+                Loading…
+              </div>
             ) : filtered.length === 0 ? (
-              <div className="py-8 text-center text-sm text-muted-foreground">No songs found.</div>
+              <div className="py-8 text-center text-sm text-muted-foreground">
+                No songs found.
+              </div>
             ) : (
               filtered.map((song) => {
-                const exists = existingIds.has(song.id)
+                const exists = existingIds.has(song.id);
                 return (
                   <div
                     key={song.id}
                     className="flex items-center gap-3 rounded-md p-2 hover:bg-white/5"
                   >
                     <ArtworkImage
-                      src={song.album?.imageUrl ? `/api/artwork/${encodeURIComponent(song.album.imageUrl)}` : null}
+                      src={
+                        song.album?.imageUrl
+                          ? `/api/artwork/${encodeURIComponent(song.album.imageUrl)}`
+                          : null
+                      }
                       alt={song.title}
                       seed={song.id}
                       className="h-10 w-10 shrink-0"
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="clamp-1 text-sm font-medium">{song.title}</div>
+                      <div className="clamp-1 text-sm font-medium">
+                        {song.title}
+                      </div>
                       <div className="clamp-1 text-xs text-muted-foreground">
-                        {song.artist?.name ?? 'Unknown Artist'}
+                        {song.artist?.name ?? "Unknown Artist"}
                       </div>
                     </div>
                     <Button
                       size="sm"
-                      variant={exists ? 'secondary' : 'default'}
+                      variant={exists ? "secondary" : "default"}
                       disabled={exists || adding === song.id}
                       onClick={() => handleAdd(song.id)}
                     >
                       {adding === song.id ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : exists ? (
-                        'Added'
+                        "Added"
                       ) : (
                         <>
                           <Plus className="mr-1 h-3.5 w-3.5" /> Add
@@ -371,12 +431,12 @@ function AddSongsDialog({
                       )}
                     </Button>
                   </div>
-                )
+                );
               })
             )}
           </div>
         </ScrollArea>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

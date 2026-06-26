@@ -14,7 +14,7 @@ import type {
   SongOnPlaylist,
   SongOnVocalist,
   Prisma,
-} from '@prisma/client'
+} from "@prisma/client";
 import type {
   SongDTO,
   ArtistDTO,
@@ -25,25 +25,31 @@ import type {
   PlaylistTrackDTO,
   AlbumWithSongsDTO,
   PlaylistWithSongsDTO,
-} from './types'
+} from "./types";
 
-export function serializeArtist(a: Artist, counts?: { songCount?: number; albumCount?: number }): ArtistDTO {
+export function serializeArtist(
+  a: Artist,
+  counts?: { songCount?: number; albumCount?: number },
+): ArtistDTO {
   return {
     id: a.id,
     name: a.name,
     imageUrl: a.imageUrl ?? null,
     songCount: counts?.songCount,
     albumCount: counts?.albumCount,
-  }
+  };
 }
 
-export function serializeVocalist(v: Vocalist, counts?: { songCount?: number }): VocalistDTO {
+export function serializeVocalist(
+  v: Vocalist,
+  counts?: { songCount?: number },
+): VocalistDTO {
   return {
     id: v.id,
     name: v.name,
     imageUrl: v.imageUrl ?? null,
     songCount: counts?.songCount,
-  }
+  };
 }
 
 export function serializeAlbum(
@@ -58,14 +64,14 @@ export function serializeAlbum(
     artistId: a.artistId ?? null,
     artist: a.artist ? serializeArtist(a.artist) : null,
     songCount: counts?.songCount ?? a.songs?.length,
-  }
+  };
 }
 
 type SongWithRelations = Song & {
-  artist?: Artist | null
-  albums?: (SongOnAlbum & { album: Album })[]
-  vocalists?: (SongOnVocalist & { vocalist: Vocalist })[]
-}
+  artist?: Artist | null;
+  albums?: (SongOnAlbum & { album: Album })[];
+  vocalists?: (SongOnVocalist & { vocalist: Vocalist })[];
+};
 
 export function serializeSong(s: SongWithRelations): SongDTO {
   return {
@@ -78,9 +84,12 @@ export function serializeSong(s: SongWithRelations): SongDTO {
     createdAt: s.createdAt.toISOString(),
     artistId: s.artistId ?? null,
     artist: s.artist ? serializeArtist(s.artist) : null,
-    album: s.albums && s.albums.length > 0 ? serializeAlbum(s.albums[0].album) : null,
+    album:
+      s.albums && s.albums.length > 0
+        ? serializeAlbum(s.albums[0].album)
+        : null,
     vocalists: s.vocalists?.map((sov) => serializeVocalist(sov.vocalist)) ?? [],
-  }
+  };
 }
 
 export function serializePlaylist(
@@ -94,42 +103,62 @@ export function serializePlaylist(
     imageUrl: p.imageUrl ?? null,
     songCount: counts?.songCount,
     createdAt: p.createdAt.toISOString(),
-  }
+  };
 }
 
 export function serializeAlbumWithSongs(
   a: Album & {
-    artist?: Artist | null
-    songs: (SongOnAlbum & { song: Song & { artist?: Artist | null; vocalists?: (SongOnVocalist & { vocalist: Vocalist })[] } })[]
+    artist?: Artist | null;
+    songs: (SongOnAlbum & {
+      song: Song & {
+        artist?: Artist | null;
+        vocalists?: (SongOnVocalist & { vocalist: Vocalist })[];
+      };
+    })[];
   },
 ): AlbumWithSongsDTO {
   const tracks: AlbumTrackDTO[] = a.songs
     .map((soa) => ({
-      song: serializeSong({ ...soa.song, artist: soa.song.artist ?? null, albums: [], vocalists: soa.song.vocalists ?? [] }),
+      song: serializeSong({
+        ...soa.song,
+        artist: soa.song.artist ?? null,
+        albums: [],
+        vocalists: soa.song.vocalists ?? [],
+      }),
       trackNumber: soa.trackNumber,
     }))
-    .sort((x, y) => x.trackNumber - y.trackNumber)
+    .sort((x, y) => x.trackNumber - y.trackNumber);
   return {
     ...serializeAlbum(a, { songCount: tracks.length }),
     songs: tracks,
-  }
+  };
 }
 
 export function serializePlaylistWithSongs(
   p: Playlist & {
-    songs: (SongOnPlaylist & { song: Song & { artist?: Artist | null; vocalists?: (SongOnVocalist & { vocalist: Vocalist })[] } })[]
+    songs: (SongOnPlaylist & {
+      song: Song & {
+        artist?: Artist | null;
+        vocalists?: (SongOnVocalist & { vocalist: Vocalist })[];
+      };
+    })[];
   },
 ): PlaylistWithSongsDTO {
   const tracks: PlaylistTrackDTO[] = p.songs
     .map((sop) => ({
-      song: serializeSong({ ...sop.song, artist: sop.song.artist ?? null, albums: [], vocalists: sop.song.vocalists ?? [] }),
+      song: serializeSong({
+        ...sop.song,
+        artist: sop.song.artist ?? null,
+        albums: [],
+        vocalists: sop.song.vocalists ?? [],
+      }),
       order: sop.order,
     }))
-    .sort((x, y) => x.order - y.order)
+    .sort((x, y) => x.order - y.order);
   return {
     ...serializePlaylist(p, { songCount: tracks.length }),
     songs: tracks,
-  }
+  };
 }
 
 /** Common Prisma include for songs with their artist + first album + vocalists. */
@@ -137,19 +166,27 @@ export const songInclude = {
   artist: true,
   albums: { include: { album: true }, take: 1 },
   vocalists: { include: { vocalist: true } },
-} satisfies Prisma.SongInclude
+} satisfies Prisma.SongInclude;
 
 export const albumWithSongsInclude = {
   artist: true,
   songs: {
-    include: { song: { include: { artist: true, vocalists: { include: { vocalist: true } } } } },
-    orderBy: { trackNumber: 'asc' as const },
+    include: {
+      song: {
+        include: { artist: true, vocalists: { include: { vocalist: true } } },
+      },
+    },
+    orderBy: { trackNumber: "asc" as const },
   },
-} satisfies Prisma.AlbumInclude
+} satisfies Prisma.AlbumInclude;
 
 export const playlistWithSongsInclude = {
   songs: {
-    include: { song: { include: { artist: true, vocalists: { include: { vocalist: true } } } } },
-    orderBy: { order: 'asc' as const },
+    include: {
+      song: {
+        include: { artist: true, vocalists: { include: { vocalist: true } } },
+      },
+    },
+    orderBy: { order: "asc" as const },
   },
-} satisfies Prisma.PlaylistInclude
+} satisfies Prisma.PlaylistInclude;

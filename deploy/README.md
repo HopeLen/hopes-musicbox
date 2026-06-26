@@ -65,13 +65,13 @@ $EDITOR .env
 
 Set, at minimum:
 
-| Var | Why |
-|---|---|
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | DB credentials |
-| `MUSICBOX_ADMIN_PASSWORD` | The password the admin UI sends to `/api/auth/login` |
-| `MUSICBOX_JWT_SECRET` | Used to sign JWTs — `openssl rand -hex 48` |
-| `CF_TUNNEL_TOKEN` | Cloudflare Tunnel install token (see step 4) |
-| `DOMAIN` | The public hostname (informational; Cloudflare Tunnel uses it for DNS routing) |
+| Var                                                 | Why                                                                            |
+| --------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | DB credentials                                                                 |
+| `MUSICBOX_ADMIN_PASSWORD`                           | The password the admin UI sends to `/api/auth/login`                           |
+| `MUSICBOX_JWT_SECRET`                               | Used to sign JWTs — `openssl rand -hex 48`                                     |
+| `CF_TUNNEL_TOKEN`                                   | Cloudflare Tunnel install token (see step 4)                                   |
+| `DOMAIN`                                            | The public hostname (informational; Cloudflare Tunnel uses it for DNS routing) |
 
 Also edit `Caddyfile` and replace `hopes-musicbox.mydomain.com` with your real
 domain.
@@ -101,7 +101,7 @@ expose your home lab to the internet. From the Cloudflare Zero Trust dashboard:
 3. Under **Public Hostnames** for the tunnel, add:
    - Subdomain: `hopes-musicbox` (or whatever you want)
    - Domain: `mydomain.com`
-   - Service: `http://caddy:80`  (the caddy service name on the docker network)
+   - Service: `http://caddy:80` (the caddy service name on the docker network)
 4. Cloudflare creates the DNS CNAME automatically.
 
 > Why `http://caddy:80` and not the public 443? Inside the docker network the

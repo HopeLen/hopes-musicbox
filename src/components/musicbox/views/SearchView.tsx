@@ -1,41 +1,41 @@
-'use client'
+"use client";
 
 // Hope's Musicbox — Search view.
 // Debounced search across songs, albums, artists, playlists.
 
-import { useEffect, useState } from 'react'
-import { api } from '@/lib/api/client'
-import { useUIStore } from '@/store/uiStore'
-import { useAddToPlaylist } from '@/store/addToPlaylistStore'
-import type { SongDTO, AlbumDTO, ArtistDTO, PlaylistDTO } from '@/lib/types'
-import { SongRow } from '@/components/musicbox/SongRow'
-import { AlbumCard } from '@/components/musicbox/AlbumCard'
-import { PlaylistCard } from '@/components/musicbox/PlaylistCard'
-import { SectionHeader, CardGrid, EmptyState } from './shared'
-import { Input } from '@/components/ui/input'
-import { Search, Music2, Disc3, User2, ListMusic } from 'lucide-react'
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api/client";
+import { useUIStore } from "@/store/uiStore";
+import { useAddToPlaylist } from "@/store/addToPlaylistStore";
+import type { SongDTO, AlbumDTO, ArtistDTO, PlaylistDTO } from "@/lib/types";
+import { SongRow } from "@/components/musicbox/SongRow";
+import { AlbumCard } from "@/components/musicbox/AlbumCard";
+import { PlaylistCard } from "@/components/musicbox/PlaylistCard";
+import { SectionHeader, CardGrid, EmptyState } from "./shared";
+import { Input } from "@/components/ui/input";
+import { Search, Music2, Disc3, User2, ListMusic } from "lucide-react";
 
 export function SearchView({ initialQuery }: { initialQuery: string }) {
-  const go = useUIStore((s) => s.go)
-  const [query, setQuery] = useState(initialQuery)
-  const [songs, setSongs] = useState<SongDTO[]>([])
-  const [albums, setAlbums] = useState<AlbumDTO[]>([])
-  const [artists, setArtists] = useState<ArtistDTO[]>([])
-  const [playlists, setPlaylists] = useState<PlaylistDTO[]>([])
-  const [loading, setLoading] = useState(false)
-  const [searched, setSearched] = useState(false)
+  const go = useUIStore((s) => s.go);
+  const [query, setQuery] = useState(initialQuery);
+  const [songs, setSongs] = useState<SongDTO[]>([]);
+  const [albums, setAlbums] = useState<AlbumDTO[]>([]);
+  const [artists, setArtists] = useState<ArtistDTO[]>([]);
+  const [playlists, setPlaylists] = useState<PlaylistDTO[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
 
   useEffect(() => {
-    const q = query.trim()
+    const q = query.trim();
     if (!q) {
-      setSongs([])
-      setAlbums([])
-      setArtists([])
-      setPlaylists([])
-      setSearched(false)
-      return
+      setSongs([]);
+      setAlbums([]);
+      setArtists([]);
+      setPlaylists([]);
+      setSearched(false);
+      return;
     }
-    setLoading(true)
+    setLoading(true);
     const t = setTimeout(async () => {
       try {
         const [s, a, ar, p] = await Promise.all([
@@ -43,20 +43,21 @@ export function SearchView({ initialQuery }: { initialQuery: string }) {
           api.albums(q),
           api.artists(q),
           api.playlists(q),
-        ])
-        setSongs(s.items)
-        setAlbums(a.items)
-        setArtists(ar.items)
-        setPlaylists(p.items)
-        setSearched(true)
+        ]);
+        setSongs(s.items);
+        setAlbums(a.items);
+        setArtists(ar.items);
+        setPlaylists(p.items);
+        setSearched(true);
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
-    }, 300)
-    return () => clearTimeout(t)
-  }, [query])
+    }, 300);
+    return () => clearTimeout(t);
+  }, [query]);
 
-  const hasResults = songs.length + albums.length + artists.length + playlists.length > 0
+  const hasResults =
+    songs.length + albums.length + artists.length + playlists.length > 0;
 
   return (
     <div className="mbx-fade-in space-y-8">
@@ -72,7 +73,9 @@ export function SearchView({ initialQuery }: { initialQuery: string }) {
       </div>
 
       {loading && (
-        <div className="py-20 text-center text-sm text-muted-foreground">Searching…</div>
+        <div className="py-20 text-center text-sm text-muted-foreground">
+          Searching…
+        </div>
       )}
 
       {!loading && !hasResults && searched && (
@@ -98,7 +101,7 @@ export function SearchView({ initialQuery }: { initialQuery: string }) {
             {artists.map((a) => (
               <button
                 key={a.id}
-                onClick={() => go({ name: 'artist', id: a.id })}
+                onClick={() => go({ name: "artist", id: a.id })}
                 className="flex flex-col items-center gap-3 rounded-lg bg-white/[0.03] p-4 text-center transition-colors hover:bg-white/[0.08]"
               >
                 <div className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-primary/30 to-purple-950/50">
@@ -120,7 +123,7 @@ export function SearchView({ initialQuery }: { initialQuery: string }) {
               <AlbumCard
                 key={album.id}
                 album={album}
-                onOpen={(a) => go({ name: 'album', id: a.id })}
+                onOpen={(a) => go({ name: "album", id: a.id })}
               />
             ))}
           </CardGrid>
@@ -135,7 +138,7 @@ export function SearchView({ initialQuery }: { initialQuery: string }) {
               <PlaylistCard
                 key={playlist.id}
                 playlist={playlist}
-                onOpen={(p) => go({ name: 'playlist', id: p.id })}
+                onOpen={(p) => go({ name: "playlist", id: p.id })}
               />
             ))}
           </CardGrid>
@@ -160,5 +163,5 @@ export function SearchView({ initialQuery }: { initialQuery: string }) {
         </section>
       )}
     </div>
-  )
+  );
 }

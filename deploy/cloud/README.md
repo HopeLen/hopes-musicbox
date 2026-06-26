@@ -13,27 +13,27 @@ either one to the cloud. They have identical features.
 
 ### Option 1 — Next.js single container (simplest)
 
-| | |
-|---|---|
-| **What** | The Next.js 16 app (API routes + UI in one process), SQLite, all bundled in one Docker image |
-| **Files** | [`Dockerfile`](../../Dockerfile) (repo root), [`fly.toml`](../../fly.toml), [`docker-compose.cloud.yml`](../../docker-compose.cloud.yml) |
-| **Containers** | **1** (the Next.js app) |
-| **Database** | SQLite (one file on the volume) — or Postgres if you set `DATABASE_URL` |
-| **Pros** | Simplest; fewest moving parts; this is the exact code running in the preview sandbox |
-| **Cons** | Single process; SQLite (fine for one user, less so for many concurrent writers) |
-| **Best for** | Personal use, fastest setup, free tiers |
+|                |                                                                                                                                          |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **What**       | The Next.js 16 app (API routes + UI in one process), SQLite, all bundled in one Docker image                                             |
+| **Files**      | [`Dockerfile`](../../Dockerfile) (repo root), [`fly.toml`](../../fly.toml), [`docker-compose.cloud.yml`](../../docker-compose.cloud.yml) |
+| **Containers** | **1** (the Next.js app)                                                                                                                  |
+| **Database**   | SQLite (one file on the volume) — or Postgres if you set `DATABASE_URL`                                                                  |
+| **Pros**       | Simplest; fewest moving parts; this is the exact code running in the preview sandbox                                                     |
+| **Cons**       | Single process; SQLite (fine for one user, less so for many concurrent writers)                                                          |
+| **Best for**   | Personal use, fastest setup, free tiers                                                                                                  |
 
 ### Option 2 — Express + PostgreSQL stack (the original spec)
 
-| | |
-|---|---|
-| **What** | The Turborepo monorepo: separate Express+Prisma API, React+Vite SPA, PostgreSQL 15, Caddy reverse proxy |
-| **Files** | [`deploy/docker-compose.express-cloud.yml`](../docker-compose.express-cloud.yml), [`deploy/apps/api/`](../apps/api/), [`deploy/apps/frontend/`](../apps/frontend/), [`deploy/Caddyfile`](../Caddyfile) |
-| **Containers** | **4** (db + backend + frontend + caddy) |
-| **Database** | PostgreSQL 15 (managed in a container) |
-| **Pros** | Matches the architecture you originally specified; separate frontend/backend (scale independently); Postgres is more robust |
-| **Cons** | More moving parts; heavier (4 containers); the Express code was ported but not runtime-tested in this sandbox |
-| **Best for** | When you want the production architecture as specced, or expect concurrent access |
+|                |                                                                                                                                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **What**       | The Turborepo monorepo: separate Express+Prisma API, React+Vite SPA, PostgreSQL 15, Caddy reverse proxy                                                                                                |
+| **Files**      | [`deploy/docker-compose.express-cloud.yml`](../docker-compose.express-cloud.yml), [`deploy/apps/api/`](../apps/api/), [`deploy/apps/frontend/`](../apps/frontend/), [`deploy/Caddyfile`](../Caddyfile) |
+| **Containers** | **4** (db + backend + frontend + caddy)                                                                                                                                                                |
+| **Database**   | PostgreSQL 15 (managed in a container)                                                                                                                                                                 |
+| **Pros**       | Matches the architecture you originally specified; separate frontend/backend (scale independently); Postgres is more robust                                                                            |
+| **Cons**       | More moving parts; heavier (4 containers); the Express code was ported but not runtime-tested in this sandbox                                                                                          |
+| **Best for**   | When you want the production architecture as specced, or expect concurrent access                                                                                                                      |
 
 > **Honest note on Option 2:** the Express backend in `deploy/apps/api/src/index.ts`
 > is a faithful ~1,300-line port of the Next.js API routes (same streaming logic,
@@ -54,11 +54,11 @@ either one to the cloud. They have identical features.
 
 ## Pick your cloud platform
 
-| Platform | Cost | Difficulty | Works with |
-|---|---|---|---|
-| **[Fly.io](#flyio)** | **Free** tier (~$2/mo after) | Easy | Option 1 (best fit) |
-| **[VPS](#vps--oracle-free--hetzner--do)** | **Free** (Oracle) or ~€4/mo | Medium | **Both** options |
-| **[Railway](#railway)** | ~$5/mo | Easiest | Option 1 (+ managed Postgres) |
+| Platform                                  | Cost                         | Difficulty | Works with                    |
+| ----------------------------------------- | ---------------------------- | ---------- | ----------------------------- |
+| **[Fly.io](#flyio)**                      | **Free** tier (~$2/mo after) | Easy       | Option 1 (best fit)           |
+| **[VPS](#vps--oracle-free--hetzner--do)** | **Free** (Oracle) or ~€4/mo  | Medium     | **Both** options              |
+| **[Railway](#railway)**                   | ~$5/mo                       | Easiest    | Option 1 (+ managed Postgres) |
 
 **Zero cost** → Fly.io free tier, or Oracle Cloud free VPS.
 **Zero effort** → Railway.
@@ -71,12 +71,14 @@ either one to the cloud. They have identical features.
 ### What's in the image
 
 The [`Dockerfile`](../../Dockerfile) (repo root) bundles:
+
 - **Next.js standalone** — the entire app in a minimal Node.js image
 - **ffmpeg** — for YouTube import transcoding
 - **yt-dlp** — for YouTube downloads
 - **Prisma CLI** — runs `prisma db push` on boot to create/migrate the DB
 
 All persistent data lives in `/app/data`:
+
 - `custom.db` — the SQLite database
 - `audio/` — uploaded/imported audio files
 - `artwork/` — cover-art images
@@ -171,18 +173,19 @@ docker compose -f docker-compose.express-cloud.yml logs -f backend
 ```
 
 Your app is at:
+
 - `https://<your-domain>` if you set `DOMAIN=musicbox.example.com` (Caddy
   obtains a Let's Encrypt cert automatically)
 - `http://<vps-ip>` if you set `DOMAIN=:80` (plain HTTP, for testing)
 
 ### What runs
 
-| Service | Image | Port | Purpose |
-|---|---|---|---|
-| `db` | `postgres:15-alpine` | internal only | PostgreSQL, data in `pg_data` volume |
-| `backend` | builds `deploy/apps/api` | internal `:8080` | Express + Prisma + ffmpeg + yt-dlp |
-| `frontend` | builds `deploy/apps/frontend` | internal `:80` | nginx serving the Vite SPA |
-| `caddy` | `caddy:alpine` | `:80`, `:443` public | Reverse proxy + auto HTTPS |
+| Service    | Image                         | Port                 | Purpose                              |
+| ---------- | ----------------------------- | -------------------- | ------------------------------------ |
+| `db`       | `postgres:15-alpine`          | internal only        | PostgreSQL, data in `pg_data` volume |
+| `backend`  | builds `deploy/apps/api`      | internal `:8080`     | Express + Prisma + ffmpeg + yt-dlp   |
+| `frontend` | builds `deploy/apps/frontend` | internal `:80`       | nginx serving the Vite SPA           |
+| `caddy`    | `caddy:alpine`                | `:80`, `:443` public | Reverse proxy + auto HTTPS           |
 
 All persistent data lives in named volumes (`pg_data`, `audio_data`,
 `artwork_data`) — survives restarts and redeploys.
@@ -209,26 +212,26 @@ Option 2 when you want the Express architecture on a VPS you control.
 
 ### Required (both options)
 
-| Variable | Purpose |
-|---|---|
+| Variable                  | Purpose                                        |
+| ------------------------- | ---------------------------------------------- |
 | `MUSICBOX_ADMIN_PASSWORD` | Your login password (bcrypt-hashed at runtime) |
-| `MUSICBOX_JWT_SECRET` | Signs JWT auth tokens (`openssl rand -hex 32`) |
+| `MUSICBOX_JWT_SECRET`     | Signs JWT auth tokens (`openssl rand -hex 32`) |
 
 ### Option 1 (Next.js) — optional
 
-| Variable | Default in Docker | Purpose |
-|---|---|---|
-| `DATABASE_URL` | `file:/app/data/custom.db` | SQLite path; or `postgresql://...` for Postgres |
-| `MUSICBOX_AUDIO_DIR` | `/app/data/audio` | Audio file storage |
-| `MUSICBOX_ARTWORK_DIR` | `/app/data/artwork` | Cover-art storage |
-| `MUSICBOX_YT_COOKIES` | (empty) | Path to cookies.txt for YouTube bot-detection workaround |
+| Variable               | Default in Docker          | Purpose                                                  |
+| ---------------------- | -------------------------- | -------------------------------------------------------- |
+| `DATABASE_URL`         | `file:/app/data/custom.db` | SQLite path; or `postgresql://...` for Postgres          |
+| `MUSICBOX_AUDIO_DIR`   | `/app/data/audio`          | Audio file storage                                       |
+| `MUSICBOX_ARTWORK_DIR` | `/app/data/artwork`        | Cover-art storage                                        |
+| `MUSICBOX_YT_COOKIES`  | (empty)                    | Path to cookies.txt for YouTube bot-detection workaround |
 
 ### Option 2 (Express) — additional
 
-| Variable | Purpose |
-|---|---|
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | PostgreSQL credentials |
-| `DOMAIN` | Your domain (for Caddy auto-HTTPS) or `:80` for plain HTTP |
+| Variable                                            | Purpose                                                    |
+| --------------------------------------------------- | ---------------------------------------------------------- |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | PostgreSQL credentials                                     |
+| `DOMAIN`                                            | Your domain (for Caddy auto-HTTPS) or `:80` for plain HTTP |
 
 ---
 
@@ -299,6 +302,7 @@ Docker image with persistent storage that survives restarts.
 ## Troubleshooting
 
 ### `prisma db push` fails on boot
+
 - **SQLite (Option 1)**: ensure the volume is mounted at `/app/data` and
   writable. `fly ssh console` → `ls -la /app/data/`.
 - **PostgreSQL (Option 2)**: ensure `DATABASE_URL` is correct + the `db`
@@ -306,16 +310,21 @@ Docker image with persistent storage that survives restarts.
   `depends_on: condition: service_healthy`).
 
 ### YouTube import fails ("bot detection")
+
 Common on datacenter IPs. Fixes:
+
 1. Export a `cookies.txt` from a logged-in browser, upload to the server,
    set `MUSICBOX_YT_COOKIES=/app/data/cookies.txt` (Option 1) or mount it
    into the backend container (Option 2).
 2. Or just upload files instead — file uploads always work.
 
 ### Out of memory on large uploads
+
 ffmpeg transcoding spikes memory. If the container gets killed:
+
 - **Fly.io**: `fly scale memory 1024`
 - **VPS**: add `mem_limit: 1g` to the service in the compose file
 
 ### Port already in use (VPS)
+
 Change the host port in the compose file: `"8080:3000"` instead of `"3000:3000"`.

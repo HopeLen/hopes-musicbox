@@ -1,57 +1,71 @@
-'use client'
+"use client";
 
 // Hope's Musicbox — TagInput
 // A reusable multi-value input (chips). Used for entering vocalist names, where
 // a song can have several. Press Enter or comma to add; backspace on empty removes the last.
 
-import { useState, type KeyboardEvent } from 'react'
-import { cn } from '@/lib/utils'
-import { X } from 'lucide-react'
+import { useState, type KeyboardEvent } from "react";
+import { cn } from "@/lib/utils";
+import { X } from "lucide-react";
 
 interface Props {
-  values: string[]
-  onChange: (values: string[]) => void
-  placeholder?: string
-  suggestions?: string[]
-  className?: string
-  id?: string
+  values: string[];
+  onChange: (values: string[]) => void;
+  placeholder?: string;
+  suggestions?: string[];
+  className?: string;
+  id?: string;
 }
 
-export function TagInput({ values, onChange, placeholder, suggestions = [], className, id }: Props) {
-  const [draft, setDraft] = useState('')
+export function TagInput({
+  values,
+  onChange,
+  placeholder,
+  suggestions = [],
+  className,
+  id,
+}: Props) {
+  const [draft, setDraft] = useState("");
 
   const add = (raw: string) => {
-    const v = raw.trim()
-    if (!v) return
+    const v = raw.trim();
+    if (!v) return;
     if (values.some((x) => x.toLowerCase() === v.toLowerCase())) {
-      setDraft('')
-      return
+      setDraft("");
+      return;
     }
-    onChange([...values, v])
-    setDraft('')
-  }
+    onChange([...values, v]);
+    setDraft("");
+  };
 
   const remove = (idx: number) => {
-    onChange(values.filter((_, i) => i !== idx))
-  }
+    onChange(values.filter((_, i) => i !== idx));
+  };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' || e.key === ',') {
-      e.preventDefault()
-      add(draft)
-    } else if (e.key === 'Backspace' && draft === '' && values.length > 0) {
-      remove(values.length - 1)
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      add(draft);
+    } else if (e.key === "Backspace" && draft === "" && values.length > 0) {
+      remove(values.length - 1);
     }
-  }
+  };
 
   // Filter suggestions to those not already added and matching the draft.
   const visibleSuggestions = suggestions
     .filter((s) => !values.some((v) => v.toLowerCase() === s.toLowerCase()))
-    .filter((s) => (draft ? s.toLowerCase().includes(draft.toLowerCase()) : true))
-    .slice(0, 5)
+    .filter((s) =>
+      draft ? s.toLowerCase().includes(draft.toLowerCase()) : true,
+    )
+    .slice(0, 5);
 
   return (
-    <div className={cn('rounded-md border border-input bg-background px-2 py-1.5', className)}>
+    <div
+      className={cn(
+        "rounded-md border border-input bg-background px-2 py-1.5",
+        className,
+      )}
+    >
       <div className="flex flex-wrap items-center gap-1.5">
         {values.map((v, idx) => (
           <span
@@ -75,7 +89,7 @@ export function TagInput({ values, onChange, placeholder, suggestions = [], clas
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={handleKeyDown}
           onBlur={() => draft && add(draft)}
-          placeholder={values.length === 0 ? placeholder : ''}
+          placeholder={values.length === 0 ? placeholder : ""}
           className="min-w-[120px] flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         />
       </div>
@@ -94,5 +108,5 @@ export function TagInput({ values, onChange, placeholder, suggestions = [], clas
         </div>
       )}
     </div>
-  )
+  );
 }

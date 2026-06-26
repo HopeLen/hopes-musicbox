@@ -67,10 +67,10 @@ Edit [`src/config.ts`](src/config.ts):
 
 ```ts
 // For a local Next.js dev server on your LAN (devices can't reach localhost):
-export const API_BASE_URL = 'http://192.168.1.50:3000'
+export const API_BASE_URL = "http://192.168.1.50:3000";
 
 // For your deployed instance:
-export const API_BASE_URL = 'https://hopes-musicbox.mydomain.com'
+export const API_BASE_URL = "https://hopes-musicbox.mydomain.com";
 ```
 
 Or set it via env (Expo reads `EXPO_PUBLIC_*` at build time):

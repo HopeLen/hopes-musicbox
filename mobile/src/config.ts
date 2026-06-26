@@ -15,4 +15,5 @@
 // Default: assumes Expo Web (same origin) or a locally-running backend.
 // Replace with your real URL before building for a device.
 export const API_BASE_URL =
-  (process.env.EXPO_PUBLIC_API_BASE_URL as string | undefined) || 'http://localhost:3000'
+  (process.env.EXPO_PUBLIC_API_BASE_URL as string | undefined) ||
+  "http://localhost:3000";

@@ -1,16 +1,16 @@
-'use client'
+"use client";
 
 // Hope's Musicbox — Playlist card (grid tile).
 
-import type { PlaylistDTO } from '@/lib/types'
-import { playlistArtwork } from '@/lib/api/artwork'
-import { ArtworkImage } from './ArtworkImage'
-import { Play, ListMusic } from 'lucide-react'
+import type { PlaylistDTO } from "@/lib/types";
+import { playlistArtwork } from "@/lib/api/artwork";
+import { ArtworkImage } from "./ArtworkImage";
+import { Play, ListMusic } from "lucide-react";
 
 interface Props {
-  playlist: PlaylistDTO
-  onOpen: (playlist: PlaylistDTO) => void
-  onPlay?: (playlist: PlaylistDTO) => void
+  playlist: PlaylistDTO;
+  onOpen: (playlist: PlaylistDTO) => void;
+  onPlay?: (playlist: PlaylistDTO) => void;
 }
 
 export function PlaylistCard({ playlist, onOpen, onPlay }: Props) {
@@ -31,8 +31,8 @@ export function PlaylistCard({ playlist, onOpen, onPlay }: Props) {
         {onPlay && (
           <button
             onClick={(e) => {
-              e.stopPropagation()
-              onPlay(playlist)
+              e.stopPropagation();
+              onPlay(playlist);
             }}
             aria-label={`Play ${playlist.name}`}
             className="absolute bottom-2 right-2 flex h-11 w-11 translate-y-2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl opacity-0 transition-all hover:scale-105 group-hover:translate-y-0 group-hover:opacity-100"
@@ -41,11 +41,15 @@ export function PlaylistCard({ playlist, onOpen, onPlay }: Props) {
           </button>
         )}
       </div>
-      <div className="clamp-1 text-sm font-semibold text-foreground">{playlist.name}</div>
+      <div className="clamp-1 text-sm font-semibold text-foreground">
+        {playlist.name}
+      </div>
       <div className="clamp-1 mt-1 flex items-center gap-1 text-xs text-muted-foreground">
         <ListMusic className="h-3 w-3" />
-        {playlist.songCount != null ? `${playlist.songCount} songs` : 'Playlist'}
+        {playlist.songCount != null
+          ? `${playlist.songCount} songs`
+          : "Playlist"}
       </div>
     </div>
-  )
+  );
 }

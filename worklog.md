@@ -7,17 +7,19 @@ local file storage + Range-request streaming. DevOps files (docker-compose, Cadd
 Dockerfiles, turbo.json) generated as reference for production self-hosting.
 
 Storage locations in this sandbox:
-- Audio files:    /home/z/my-project/storage/audio/
-- Artwork files:  /home/z/my-project/storage/artwork/
-- Database:       /home/z/my-project/db/custom.db (SQLite via Prisma)
 
+- Audio files: /home/z/my-project/storage/audio/
+- Artwork files: /home/z/my-project/storage/artwork/
+- Database: /home/z/my-project/db/custom.db (SQLite via Prisma)
 
 ---
+
 Task ID: 1
 Agent: main (orchestrator)
 Task: Foundation — Prisma schema, env, packages, shared types, storage dirs, lib helpers
 
 Work Log:
+
 - Installed music-metadata, jsonwebtoken, bcryptjs (+ @types).
 - Wrote .env (DATABASE_URL, MUSICBOX_ADMIN_PASSWORD, MUSICBOX_JWT_SECRET, MUSICBOX_AUDIO_DIR, MUSICBOX_ARTWORK_DIR).
 - Wrote prisma/schema.prisma with Song/Artist/Album/Playlist + SongOnAlbum/SongOnPlaylist junction tables; ran `bun run db:push`.
@@ -29,15 +31,18 @@ Work Log:
 - Created src/lib/serialize.ts (Prisma->DTO serializers + shared include constants).
 
 Stage Summary:
+
 - DB schema live; Prisma client generated.
 - All shared types + backend helpers ready for API routes.
 
 ---
+
 Task ID: 2
 Agent: main (orchestrator)
 Task: Backend API routes — auth, upload w/ metadata, Range streaming, CRUD
 
 Work Log:
+
 - POST /api/auth/login (verifyPassword -> JWT + httpOnly cookie), GET /api/auth/me.
 - POST /api/upload (protected): multipart parse, music-metadata extraction, save audio + cover art, upsert artist/album, create song + SongOnAlbum junction.
 - GET /api/songs (paginated, searchable, filter by artistId/albumId).
@@ -48,18 +53,21 @@ Work Log:
 - GET/POST /api/playlists, GET/PATCH/DELETE /api/playlists/:id, POST/DELETE/PUT /api/playlists/:id/songs (add/remove/reorder).
 - GET /api/artwork/:filename (image serving w/ cache, path-traversal guard).
 - GET /api/stats (counts + recent + top played).
-- src/middleware.ts: in-memory sliding-window rate limiter (300 req/min/IP) on /api/*.
+- src/middleware.ts: in-memory sliding-window rate limiter (300 req/min/IP) on /api/\*.
 
 Stage Summary:
+
 - Complete API-first backend. Streaming uses true byte-range streaming, never loads full file into memory.
 - All protected routes (upload/delete) gated by JWT; rate-limiting on every /api route.
 
 ---
+
 Task ID: 3
 Agent: main (orchestrator)
 Task: Frontend — Spotify-like layout, Zustand player store bound to <audio>, all views, upload UI
 
 Work Log:
+
 - Spotify-inspired dark theme in globals.css (green accent, no indigo/blue) + custom scrollbars, eq-bar animation, range-slider styling.
 - src/store/playerStore.ts (Zustand): currentSong/queue/queueIndex/isPlaying/progress/duration/volume/repeat/shuffle; module-level audio ref registered via registerAudio(); playSong/playQueue/togglePlay/next/prev/seek/setVolume/toggleMute/cycleRepeat/toggleShuffle/addToQueue; next() respects repeat one/all + shuffle.
 - src/components/musicbox/AudioPlayer.tsx: hidden <audio> at top of page tree (survives view navigation), wires timeupdate/play/pause/ended/loadedmetadata into store.
@@ -73,41 +81,50 @@ Work Log:
 - Root layout forces dark theme + music app metadata; page.tsx ties it all together (sticky footer via flex layout).
 
 Stage Summary:
+
 - Complete Spotify-like UI. Audio element bound to store so playback survives navigation (verified in browser).
 
 ---
+
 Task ID: 4
 Agent: main (orchestrator)
 Task: Demo data — album artwork, sample audio, DB seed
 
 Work Log:
+
 - scripts/seed-demo.ts: defines 4 artists/4 albums/15 songs + 2 playlists; generates cover art via z-ai-web-dev-sdk (image generation) and audio via ffmpeg (layered sine chords + tremolo + aecho + fades -> MP3); seeds DB idempotently.
 - Ran seed: 15 songs, 4 albums, 4 artists, 2 playlists, all audio + 6 cover images.
 - scripts/fix-artwork.ts: sequential regeneration for covers that hit 429 rate limit; CLI `z-ai image` for the final missing playlist cover.
 
 Stage Summary:
+
 - Fully populated, playable demo library (Aurora Vale, The Midnight Drifters, Kai Sunaga, Lumen Skye).
 
 ---
+
 Task ID: 5
 Agent: DevOps Agent (general-purpose subagent) + main
 Task: Production self-hosting DevOps reference files (Turborepo monorepo, Express backend port, docker-compose, Caddyfile, Dockerfiles, Cloudflare Tunnel, shared package)
 
 Work Log:
+
 - Subagent created all deploy/ files (turbo.json, root package.json, packages/shared @hopes-musicbox/shared with types matching the live app, packages/typescript-config, apps/api + apps/frontend package.json/tsconfig/vite/tailwind/postcss, Dockerfiles, nginx.conf, docker-compose.yml, Caddyfile, README.md, .env.example).
 - apps/api/src/index.ts: complete faithful Express port — helmet, cors, express-rate-limit, multer upload + music-metadata parseBuffer extraction, JWT auth middleware, AND full fs.createReadStream({start,end}) Range streaming (206 Partial Content). ~1250 lines, no placeholders.
 - prisma schema in deploy uses postgresql provider.
 - main cleaned up 3 lint warnings (unused eslint-disable, anonymous default exports).
 
 Stage Summary:
+
 - deploy/ contains a complete, runnable Turborepo+Express+PostgreSQL+Caddy+Cloudflare-Tunnel reference matching the user's exact requested architecture. Shared types identical to the live app.
 
 ---
+
 Task ID: 6
 Agent: main (orchestrator)
 Task: Browser verification with Agent Browser
 
 Work Log:
+
 - Fixed a critical Next.js 16 config error: `export const fetchCache` + stray `export const _filePathHelper` in the stream route caused 500s (Next.js parses all exported consts as segment config). Removed both.
 - Verified Range streaming via curl: HTTP 206, Content-Range bytes 0-1023/609009, Content-Length 1024, Accept-Ranges bytes, audio/mpeg; suffix range bytes=-512 -> 608497-608008. ✓
 - Verified playback in browser: clicked play -> audio.paused=false, currentTime advancing, duration=40.00, readyState=4. ✓
@@ -122,14 +139,17 @@ Work Log:
 - Fixed lint: 3 errors (LibraryView/ArtistView hooks-of-hooks naming bug, AlbumView/ArtistView setState-in-effect) -> 0 errors 0 warnings.
 
 Stage Summary:
+
 - All golden-path interactions verified working in the browser. App is interactive and runnable.
 
 ---
+
 Task ID: 7 (enhancements)
 Agent: main (orchestrator)
 Task: Add YouTube import, vocalist support, purple theme
 
 Work Log (backend):
+
 - prisma/schema.prisma: added Vocalist model + SongOnVocalist junction (many-to-many); ran db:push + db:generate. Restarted dev server (old process held a stale Prisma client).
 - src/lib/types.ts: added VocalistDTO; added vocalists?: VocalistDTO[] to SongDTO.
 - src/lib/serialize.ts: serializeSong now includes vocalists; songInclude/albumWithSongsInclude/playlistWithSongsInclude all thread vocalists; added serializeVocalist.
@@ -143,23 +163,27 @@ Work Log (backend):
 - GET /api/vocalists/:id (new): vocalist + all songs they appear on + albums.
 - GET /api/songs: added vocalistId filter + vocalist name in q search.
 - GET /api/artists/:id: songs now include vocalists.
-- GET /api/stats: added vocalist count + topVocalists (by song count). Fixed groupBy orderBy to use _count.vocalistId (not _all).
+- GET /api/stats: added vocalist count + topVocalists (by song count). Fixed groupBy orderBy to use \_count.vocalistId (not \_all).
 
 Work Log (frontend theme):
+
 - globals.css: switched primary/hue from green (150) to purple (300); :root + .dark both updated; eq-bar + scrollbar hover + sidebar primaries all purple.
 - BottomBar: progress slider gradient now purple.
 - ArtistView/LibraryView/SearchView: emerald-900 fallback gradients -> purple-950.
 - artwork.ts fallback gradients: now purple/fuchsia/violet/indigo palette.
 
 Stage Summary:
+
 - Backend fully supports vocalists + YouTube import. Theme is purple throughout.
 
 ---
+
 Task ID: 7 (enhancements, frontend + verify)
 Agent: main (orchestrator)
 Task: Finish vocalist UI, YouTube import UI, purple theme verification
 
 Work Log (frontend):
+
 - src/lib/api/client.ts: added importYoutube(), updateSong(), vocalists(), vocalist(); songs() accepts vocalistId; upload() accepts vocalists[]; stats type gains vocalists count + topVocalists.
 - src/lib/api/artwork.ts: vocalistArtwork() helper + purple/fuchsia/violet fallback gradients.
 - src/components/musicbox/TagInput.tsx (new): chip-style multi-value input with autocomplete suggestions (used for vocalists in upload/import/edit).
@@ -178,6 +202,7 @@ Work Log (frontend):
 - globals.css: switched ALL green (hue 150) -> purple (hue 300) across :root + .dark + eq-bar + scrollbar + slider; emerald gradients -> purple-950.
 
 Work Log (verify):
+
 - Fixed lint parse errors in ytdlp.ts (shorthand boolean props in object literals confused the parser -> explicit `force: true`).
 - Seeded 4 demo vocalists (Aimee Black, Sora Mizuki, Rin Asakura, Yuki Hoshino) on 6 songs.
 - Browser: home shows purple theme (primary var = lab(52% 50 -67) = purple), "vocalists" stat pill, "Top vocalists" section.
@@ -190,26 +215,32 @@ Work Log (verify):
 - Final lint: 0 errors, 0 warnings.
 
 Stage Summary:
+
 - YouTube import, vocalist support, and purple theme all complete and browser-verified. Ready for README.
 
 ---
+
 Task ID: 8
 Agent: main (orchestrator)
 Task: Comprehensive README
 
 Work Log:
+
 - Wrote /home/z/my-project/README.md (~750 lines): feature tour, architecture rationale (why two implementations), full data model, complete API reference table, deep-dive on Range-request streaming (with code excerpt + curl example), YouTube import mechanics + bot-detection handling, the vocalist/Touhou-circle problem and solution, auth & security model, frontend layout + views + dialogs, Zustand state mgmt + the audio-element-survives-navigation trick, full project structure tree, local dev setup, production self-hosting (docker-compose + Caddy + Cloudflare Tunnel), env var reference, backup strategy, how to add a React Native mobile app later, troubleshooting, roadmap.
 - Final verification: lint 0 errors/0 warnings; all API endpoints 200; browser opens cleanly with no errors; home shows purple theme + vocalists stat pill + Top vocalists section + playlists.
 
 Stage Summary:
+
 - Project is complete and documented. All three requested enhancements (YouTube import, vocalist support, purple theme) are implemented and browser-verified. README is comprehensive.
 
 ---
+
 Task ID: 9 (mobile app)
 Agent: main (orchestrator)
 Task: React Native mobile app + in-browser mobile preview
 
 Work Log (React Native app — /mobile):
+
 - Scaffolded Expo SDK 52 + RN 0.76 project: package.json, app.json (dark theme, background audio), tsconfig, babel.config.
 - src/theme.ts: purple-accent dark theme matching the web app.
 - src/types.ts: DTO types identical to web's src/lib/types.ts.
@@ -217,7 +248,7 @@ Work Log (React Native app — /mobile):
 - src/api/client.ts: fetch wrapper + JWT (expo-secure-store) + all endpoints + streamUrl()/artworkUrl() helpers.
 - src/store/playerStore.ts: Zustand player store bound to react-native-track-player (native audio queue, Range-seeking, background playback, lock-screen media-session controls); playSong/playQueue/togglePlay/next/prev/seek/setVolume/cycleRepeat/toggleShuffle/addToQueue.
 - src/store/authStore.ts: login/logout/init (loads JWT from secure store on boot).
-- src/store/playbackService.ts: registers TrackPlayer event -> store bridge (PlaybackState/ProgressUpdated/TrackChanged/Remote*).
+- src/store/playbackService.ts: registers TrackPlayer event -> store bridge (PlaybackState/ProgressUpdated/TrackChanged/Remote\*).
 - src/navigation/RootNavigator.tsx: bottom tabs (Home/Search/Library) + native stack (Album/Playlist/Artist/Vocalist) + modals (NowPlaying/Login).
 - src/components/: ArtworkImage (expo-image + gradient fallback), SongRow (play overlay + eq bars), MediaCard (album/playlist card), MiniPlayer (above tab bar).
 - src/screens/: HomeScreen (greeting, stats, top songs/vocalists, recent albums/playlists/songs), SearchScreen (debounced), LibraryScreen (5 tabs: Albums/Artists/Vocalists/Playlists/Songs), AlbumScreen, PlaylistScreen, ArtistScreen, VocalistScreen, NowPlayingScreen (full-screen art + scrub + volume + shuffle/repeat), LoginScreen.
@@ -226,16 +257,19 @@ Work Log (React Native app — /mobile):
 - Added @react-native-community/slider + lucide-react-native to deps.
 
 Work Log (in-browser mobile preview — src/components/mobile/):
+
 - src/store/mobileNavStore.ts: in-memory nav (tabs + stack + NowPlaying modal) mirroring React Navigation.
 - src/components/mobile/MobileApp.tsx: phone bezel (390x844, notch, home indicator) + screen router; REUSES the web app's usePlayerStore so real audio plays.
 - src/components/mobile/screens/: MobileStatusBar (fake iOS status bar), MobileTabBar (Home/Search/Library), MobileMiniPlayer (above tab bar, opens NowPlaying), MobileHomeScreen, MobileSearchScreen, MobileLibraryScreen, MobileAlbumScreen, MobilePlaylistScreen, MobileVocalistScreen, MobileArtistScreen, MobileNowPlayingScreen (full-screen overlay with art + scrub + volume + transport).
 - All mobile screens reuse the same API client + player store as the web app — tapping a song streams real audio through the shared <audio> element.
 
 Work Log (integration):
+
 - src/app/page.tsx: added device toggle (Web/Monitor ↔ Mobile/Smartphone) in the header; when Mobile is selected, renders MobileApp fullscreen instead of the web layout. The <audio> element stays mounted at the top level in both modes so playback is continuous across the toggle.
 - eslint.config.mjs: added mobile/** and deploy/** to ignores (separate projects, different lint rules).
 
 Work Log (verify):
+
 - Browser: toggled to Mobile — phone frame renders with notch, status bar, greeting, stat pills, Top played, Recent songs, bottom tab bar.
 - Tapped "Floating Worlds" -> audio played (t=2.3s, dur=48s, playing=true).
 - Mini-player appeared showing "Floating Worlds · Kai Sunaga".
@@ -246,15 +280,18 @@ Work Log (verify):
 - No console errors throughout. Lint: 0 errors, 0 warnings.
 
 Stage Summary:
+
 - Complete React Native (Expo) mobile app in /mobile (runnable with `npx expo start`).
 - Live in-browser mobile preview accessible via the Web/Mobile toggle in the header — fully interactive, real audio playback.
 
 ---
+
 Task ID: 10 (cloud deployment)
 Agent: main (orchestrator)
 Task: Cloud deployment configs + guide (Fly.io / Railway / VPS) for users who can't self-host
 
 Work Log:
+
 - Dockerfile (repo root): multi-stage build — deps → build (prisma generate + next build) → tools (ffmpeg + yt-dlp binary) → runner (standalone server). Bundles ffmpeg + yt-dlp so YouTube import works. All persistent data under /app/data (SQLite DB + audio + artwork). CMD runs `prisma db push` on boot then `node server.js`.
 - .dockerignore: excludes node_modules, .next, .env, db/, storage/, logs, screenshots, deploy/, mobile/, scripts/ to keep the build context clean + prevent secret leaks.
 - fly.toml: Fly.io config — persistent volume (musicbox_data → /app/data), auto HTTPS, auto stop/start machines (saves free tier), 512MB RAM.
@@ -274,5 +311,6 @@ Work Log:
 - Updated main README.md: added cloud-deployment callout at the top + new TOC entry + full Cloud deployment section with comparison table + quick-start commands.
 
 Stage Summary:
+
 - Zero-code-change cloud deployment is ready. The app runs as-is on Fly.io (free), Railway, any VPS.
 - Key insight documented: Vercel/serverless doesn't work (no persistent FS, no ffmpeg, timeouts) — use Fly.io or VPS instead.

@@ -1,11 +1,11 @@
-'use client'
+"use client";
 
 // Hope's Musicbox — Login screen (single-user admin auth).
 // Shown as a modal overlay when the user tries an authenticated action without a
 // session. The app itself remains browseable in guest mode.
 
-import { useState } from 'react'
-import { useAuthStore } from '@/store/authStore'
+import { useState } from "react";
+import { useAuthStore } from "@/store/authStore";
 import {
   Dialog,
   DialogContent,
@@ -13,39 +13,39 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Music2, Loader2, KeyRound } from 'lucide-react'
-import { useToast } from '@/hooks/use-toast'
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Music2, Loader2, KeyRound } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 interface Props {
-  open: boolean
-  onOpenChange: (v: boolean) => void
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
 }
 
 export function LoginScreen({ open, onOpenChange }: Props) {
-  const login = useAuthStore((s) => s.login)
-  const [password, setPassword] = useState('')
-  const [busy, setBusy] = useState(false)
-  const { toast } = useToast()
+  const login = useAuthStore((s) => s.login);
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!password) return
-    setBusy(true)
+    e.preventDefault();
+    if (!password) return;
+    setBusy(true);
     try {
-      await login(password)
-      toast({ title: 'Welcome back' })
-      setPassword('')
-      onOpenChange(false)
+      await login(password);
+      toast({ title: "Welcome back" });
+      setPassword("");
+      onOpenChange(false);
     } catch {
-      toast({ title: 'Invalid password', variant: 'destructive' })
+      toast({ title: "Invalid password", variant: "destructive" });
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -76,13 +76,17 @@ export function LoginScreen({ open, onOpenChange }: Props) {
             </div>
           </div>
           <DialogFooter>
-            <Button type="submit" className="w-full" disabled={busy || !password}>
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={busy || !password}
+            >
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              {busy ? 'Signing in…' : 'Sign in'}
+              {busy ? "Signing in…" : "Sign in"}
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

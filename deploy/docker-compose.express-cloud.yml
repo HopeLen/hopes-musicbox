@@ -43,7 +43,11 @@ services:
     networks:
       - musicbox-net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-musicbox} -d ${POSTGRES_DB:-musicbox}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-musicbox} -d ${POSTGRES_DB:-musicbox}",
+        ]
       interval: 10s
       timeout: 5s
       retries: 5

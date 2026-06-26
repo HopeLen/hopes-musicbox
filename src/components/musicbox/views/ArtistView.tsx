@@ -1,45 +1,45 @@
-'use client'
+"use client";
 
 // Hope's Musicbox — Artist detail view.
 // Hero (avatar + name + counts) + their albums grid + top songs.
 
-import { useEffect, useState } from 'react'
-import { api } from '@/lib/api/client'
-import { useUIStore } from '@/store/uiStore'
-import { useAddToPlaylist } from '@/store/addToPlaylistStore'
-import type { ArtistDTO, AlbumDTO, SongDTO } from '@/lib/types'
-import { AlbumCard } from '@/components/musicbox/AlbumCard'
-import { SongRow } from '@/components/musicbox/SongRow'
-import { CardGrid, EmptyState, SectionHeader } from './shared'
-import { Button } from '@/components/ui/button'
-import { Play, User2, ChevronLeft, Music2 } from 'lucide-react'
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api/client";
+import { useUIStore } from "@/store/uiStore";
+import { useAddToPlaylist } from "@/store/addToPlaylistStore";
+import type { ArtistDTO, AlbumDTO, SongDTO } from "@/lib/types";
+import { AlbumCard } from "@/components/musicbox/AlbumCard";
+import { SongRow } from "@/components/musicbox/SongRow";
+import { CardGrid, EmptyState, SectionHeader } from "./shared";
+import { Button } from "@/components/ui/button";
+import { Play, User2, ChevronLeft, Music2 } from "lucide-react";
 
-type ArtistDetail = ArtistDTO & { albums: AlbumDTO[]; songs: SongDTO[] }
+type ArtistDetail = ArtistDTO & { albums: AlbumDTO[]; songs: SongDTO[] };
 
 export function ArtistView({ id }: { id: string }) {
-  const go = useUIStore((s) => s.go)
-  const back = useUIStore((s) => s.back)
+  const go = useUIStore((s) => s.go);
+  const back = useUIStore((s) => s.back);
 
-  const [artist, setArtist] = useState<ArtistDetail | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [artist, setArtist] = useState<ArtistDetail | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let cancelled = false
+    let cancelled = false;
     api
       .artist(id)
       .then((a: ArtistDetail) => {
         if (!cancelled) {
-          setArtist(a)
-          setLoading(false)
+          setArtist(a);
+          setLoading(false);
         }
       })
       .catch(() => {
-        if (!cancelled) setLoading(false)
-      })
+        if (!cancelled) setLoading(false);
+      });
     return () => {
-      cancelled = true
-    }
-  }, [id])
+      cancelled = true;
+    };
+  }, [id]);
 
   if (loading) {
     return (
@@ -49,22 +49,27 @@ export function ArtistView({ id }: { id: string }) {
           <div className="h-10 w-48 animate-pulse rounded bg-white/5" />
         </div>
       </div>
-    )
+    );
   }
 
   if (!artist) {
-    return <EmptyState icon={<User2 className="h-8 w-8" />} title="Artist not found" />
+    return (
+      <EmptyState
+        icon={<User2 className="h-8 w-8" />}
+        title="Artist not found"
+      />
+    );
   }
 
   const playAll = () => {
-    if (artist?.songs[0]) usePlayerStore.getState().playQueue(artist.songs, 0)
-  }
+    if (artist?.songs[0]) usePlayerStore.getState().playQueue(artist.songs, 0);
+  };
 
   const playAlbum = async (album: AlbumDTO) => {
-    const a = await api.album(album.id)
-    const list = a.songs.map((t) => t.song)
-    if (list[0]) usePlayerStore.getState().playQueue(list, 0)
-  }
+    const a = await api.album(album.id);
+    const list = a.songs.map((t) => t.song);
+    if (list[0]) usePlayerStore.getState().playQueue(list, 0);
+  };
 
   return (
     <div className="mbx-fade-in space-y-8">
@@ -84,12 +89,15 @@ export function ArtistView({ id }: { id: string }) {
           <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Artist
           </div>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-5xl">{artist.name}</h1>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-5xl">
+            {artist.name}
+          </h1>
           <div className="mt-3 text-sm text-muted-foreground">
             {artist.albumCount ?? artist.albums.length} album
-            {(artist.albumCount ?? artist.albums.length) !== 1 ? 's' : ''} ·{' '}
-            {artist.songCount ?? artist.songs.length} song
-            {(artist.songCount ?? artist.songs.length) !== 1 ? 's' : ''}
+            {(artist.albumCount ?? artist.albums.length) !== 1
+              ? "s"
+              : ""} · {artist.songCount ?? artist.songs.length} song
+            {(artist.songCount ?? artist.songs.length) !== 1 ? "s" : ""}
           </div>
         </div>
       </div>
@@ -115,7 +123,7 @@ export function ArtistView({ id }: { id: string }) {
               <AlbumCard
                 key={album.id}
                 album={album}
-                onOpen={(a) => go({ name: 'album', id: a.id })}
+                onOpen={(a) => go({ name: "album", id: a.id })}
                 onPlay={playAlbum}
               />
             ))}
@@ -142,10 +150,13 @@ export function ArtistView({ id }: { id: string }) {
       )}
 
       {artist.albums.length === 0 && artist.songs.length === 0 && (
-        <EmptyState icon={<Music2 className="h-8 w-8" />} title="No music from this artist yet" />
+        <EmptyState
+          icon={<Music2 className="h-8 w-8" />}
+          title="No music from this artist yet"
+        />
       )}
     </div>
-  )
+  );
 }
 
-import { usePlayerStore } from '@/store/playerStore'
+import { usePlayerStore } from "@/store/playerStore";

@@ -1,10 +1,10 @@
-'use client'
+"use client";
 
 // Hope's Musicbox (mobile preview) — Fake status bar.
 
 export function MobileStatusBar() {
-  const now = new Date()
-  const time = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`
+  const now = new Date();
+  const time = `${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`;
   return (
     <div className="absolute left-0 right-0 top-0 z-20 flex h-7 items-center justify-between px-7 text-xs font-semibold text-foreground/90">
       <span className="tabular-nums">{time}</span>
@@ -28,5 +28,5 @@ export function MobileStatusBar() {
         </div>
       </div>
     </div>
-  )
+  );
 }

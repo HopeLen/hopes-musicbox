@@ -1,33 +1,39 @@
 // Hope's Musicbox (mobile) — A single song row.
-import React from 'react'
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
-import { Play, Pause, MoreVertical, Plus } from 'lucide-react-native'
-import { theme } from '../theme'
-import { usePlayerStore, formatTime } from '../store/playerStore'
-import { ArtworkImage } from './ArtworkImage'
-import type { SongDTO } from '../types'
+import React from "react";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { Play, Pause, MoreVertical, Plus } from "lucide-react-native";
+import { theme } from "../theme";
+import { usePlayerStore, formatTime } from "../store/playerStore";
+import { ArtworkImage } from "./ArtworkImage";
+import type { SongDTO } from "../types";
 
 interface Props {
-  song: SongDTO
-  queue?: SongDTO[]
-  index?: number
-  showArtwork?: boolean
-  onMore?: (song: SongDTO) => void
+  song: SongDTO;
+  queue?: SongDTO[];
+  index?: number;
+  showArtwork?: boolean;
+  onMore?: (song: SongDTO) => void;
 }
 
-export function SongRow({ song, queue, index, showArtwork = true, onMore }: Props) {
-  const currentSong = usePlayerStore((s) => s.currentSong)
-  const isPlaying = usePlayerStore((s) => s.isPlaying)
-  const playSong = usePlayerStore((s) => s.playSong)
-  const togglePlay = usePlayerStore((s) => s.togglePlay)
+export function SongRow({
+  song,
+  queue,
+  index,
+  showArtwork = true,
+  onMore,
+}: Props) {
+  const currentSong = usePlayerStore((s) => s.currentSong);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const playSong = usePlayerStore((s) => s.playSong);
+  const togglePlay = usePlayerStore((s) => s.togglePlay);
 
-  const isCurrent = currentSong?.id === song.id
-  const playingNow = isCurrent && isPlaying
+  const isCurrent = currentSong?.id === song.id;
+  const playingNow = isCurrent && isPlaying;
 
   const handlePress = () => {
-    if (isCurrent) togglePlay()
-    else playSong(song, queue)
-  }
+    if (isCurrent) togglePlay();
+    else playSong(song, queue);
+  };
 
   return (
     <TouchableOpacity
@@ -45,9 +51,17 @@ export function SongRow({ song, queue, index, showArtwork = true, onMore }: Prop
             />
             <View style={styles.playOverlay}>
               {playingNow ? (
-                <Pause size={18} color={theme.colors.white} fill={theme.colors.white} />
+                <Pause
+                  size={18}
+                  color={theme.colors.white}
+                  fill={theme.colors.white}
+                />
               ) : (
-                <Play size={18} color={theme.colors.white} fill={theme.colors.white} />
+                <Play
+                  size={18}
+                  color={theme.colors.white}
+                  fill={theme.colors.white}
+                />
               )}
             </View>
           </View>
@@ -74,11 +88,11 @@ export function SongRow({ song, queue, index, showArtwork = true, onMore }: Prop
           {song.title}
         </Text>
         <Text numberOfLines={1} style={styles.subtitle}>
-          {song.artist?.name ?? 'Unknown Artist'}
-          {song.album ? ` · ${song.album.title}` : ''}
+          {song.artist?.name ?? "Unknown Artist"}
+          {song.album ? ` · ${song.album.title}` : ""}
           {song.vocalists && song.vocalists.length > 0
-            ? ` · vox: ${song.vocalists.map((v) => v.name).join(', ')}`
-            : ''}
+            ? ` · vox: ${song.vocalists.map((v) => v.name).join(", ")}`
+            : ""}
         </Text>
       </View>
 
@@ -95,13 +109,13 @@ export function SongRow({ song, queue, index, showArtwork = true, onMore }: Prop
         <Text style={styles.duration}>{formatTime(song.duration)}</Text>
       </View>
     </TouchableOpacity>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: theme.spacing.md,
     paddingVertical: 8,
     borderRadius: 8,
@@ -115,8 +129,8 @@ const styles = StyleSheet.create({
   indexWrap: {
     width: 48,
     height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   indexText: {
     color: theme.colors.muted,
@@ -124,11 +138,11 @@ const styles = StyleSheet.create({
     fontWeight: theme.fontWeights.medium,
   },
   playOverlay: {
-    position: 'absolute',
+    position: "absolute",
     inset: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.45)",
     borderRadius: 8,
   },
   body: {
@@ -148,8 +162,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   right: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 4,
   },
   iconBtn: {
@@ -158,13 +172,13 @@ const styles = StyleSheet.create({
   duration: {
     color: theme.colors.muted,
     fontSize: theme.fontSizes.xs,
-    fontVariant: ['tabular-nums'],
+    fontVariant: ["tabular-nums"],
     width: 38,
-    textAlign: 'right',
+    textAlign: "right",
   },
   eqRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
+    flexDirection: "row",
+    alignItems: "flex-end",
     gap: 2,
     height: 16,
   },
@@ -173,7 +187,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primary,
     borderRadius: 2,
   },
-  eqBar1: { height: '60%' },
-  eqBar2: { height: '100%' },
-  eqBar3: { height: '40%' },
-})
+  eqBar1: { height: "60%" },
+  eqBar2: { height: "100%" },
+  eqBar3: { height: "40%" },
+});

@@ -100,14 +100,14 @@ to run in a single-process preview sandbox.
 
 So the product is implemented twice against the **same contract**:
 
-| Concern | Live app (`/`) | Production (`deploy/`) |
-|---|---|---|
-| Framework | Next.js 16 App Router (API routes) | Express 4 |
-| DB | SQLite (Prisma) | PostgreSQL 15 (Prisma) |
-| Frontend | React 19 (RSC + client components) | React + Vite SPA |
-| Reverse proxy | (sandbox Caddy on `:81`) | Caddy (auto HTTPS) |
-| Process model | one `next dev` process | docker-compose (5 services) |
-| Storage | `storage/audio`, `storage/artwork` | `/mnt/musicbox/{audio,artwork,db}` |
+| Concern       | Live app (`/`)                     | Production (`deploy/`)             |
+| ------------- | ---------------------------------- | ---------------------------------- |
+| Framework     | Next.js 16 App Router (API routes) | Express 4                          |
+| DB            | SQLite (Prisma)                    | PostgreSQL 15 (Prisma)             |
+| Frontend      | React 19 (RSC + client components) | React + Vite SPA                   |
+| Reverse proxy | (sandbox Caddy on `:81`)           | Caddy (auto HTTPS)                 |
+| Process model | one `next dev` process             | docker-compose (5 services)        |
+| Storage       | `storage/audio`, `storage/artwork` | `/mnt/musicbox/{audio,artwork,db}` |
 
 The **Prisma schema**, the **DTO types** (`src/lib/types.ts` ↔
 `deploy/packages/shared/src/types.ts`), the **streaming logic**, and the
@@ -160,24 +160,24 @@ Song ─┬─< SongOnAlbum >─ Album ── Artist
       └─< SongOnVocalist >─ Vocalist
 ```
 
-| Model | Purpose | Key fields |
-|---|---|---|
-| **Song** | One audio track | `id`, `title`, `duration` (sec), `audioUrl` (relative path), `mimeType`, `playCount`, `artistId` |
-| **Artist** | A circle / band / performer | `id`, `name` (unique), `imageUrl` |
-| **Album** | A release | `id`, `title`, `releaseYear?`, `imageUrl?`, `artistId?` |
-| **Playlist** | A user-curated list | `id`, `name`, `description?`, `imageUrl?` |
-| **Vocalist** | A (often guest) singer | `id`, `name` (unique), `imageUrl?` |
-| **SongOnAlbum** | Junction: song ∈ album with `trackNumber` | `(songId, albumId)` PK |
-| **SongOnPlaylist** | Junction: song ∈ playlist with `order` | `(songId, playlistId)` PK |
-| **SongOnVocalist** | Junction: song features vocalist (M:N) | `(songId, vocalistId)` PK |
+| Model              | Purpose                                   | Key fields                                                                                       |
+| ------------------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Song**           | One audio track                           | `id`, `title`, `duration` (sec), `audioUrl` (relative path), `mimeType`, `playCount`, `artistId` |
+| **Artist**         | A circle / band / performer               | `id`, `name` (unique), `imageUrl`                                                                |
+| **Album**          | A release                                 | `id`, `title`, `releaseYear?`, `imageUrl?`, `artistId?`                                          |
+| **Playlist**       | A user-curated list                       | `id`, `name`, `description?`, `imageUrl?`                                                        |
+| **Vocalist**       | A (often guest) singer                    | `id`, `name` (unique), `imageUrl?`                                                               |
+| **SongOnAlbum**    | Junction: song ∈ album with `trackNumber` | `(songId, albumId)` PK                                                                           |
+| **SongOnPlaylist** | Junction: song ∈ playlist with `order`    | `(songId, playlistId)` PK                                                                        |
+| **SongOnVocalist** | Junction: song features vocalist (M:N)    | `(songId, vocalistId)` PK                                                                        |
 
 **Design notes:**
 
 - `audioUrl` stores a **relative** filename (e.g. `abc123.mp3`), not an
   absolute path. The storage root is resolved at runtime from
   `MUSICBOX_AUDIO_DIR`. This keeps the DB portable across hosts.
-- An `Artist` is the *circle/band* (e.g. "IOSYS"). A `Vocalist` is a
-  *singer* (e.g. "3L"). A Touhou track is typically: one circle (Artist),
+- An `Artist` is the _circle/band_ (e.g. "IOSYS"). A `Vocalist` is a
+  _singer_ (e.g. "3L"). A Touhou track is typically: one circle (Artist),
   on one album, featuring one or more guest vocalists. That's why
   vocalists are a separate many-to-many, not a field on Song.
 - All junctions use `onDelete: Cascade` — deleting a song removes its
@@ -194,56 +194,56 @@ artwork endpoints (binary).
 
 ### Auth
 
-| Method | Path | Auth | Body / Query | Returns |
-|---|---|---|---|---|
-| `POST` | `/api/auth/login` | — | `{ password }` | `{ token, expiresAt }` + sets `musicbox_token` httpOnly cookie |
-| `GET` | `/api/auth/me` | — | — | `{ authenticated: bool }` |
+| Method | Path              | Auth | Body / Query   | Returns                                                        |
+| ------ | ----------------- | ---- | -------------- | -------------------------------------------------------------- |
+| `POST` | `/api/auth/login` | —    | `{ password }` | `{ token, expiresAt }` + sets `musicbox_token` httpOnly cookie |
+| `GET`  | `/api/auth/me`    | —    | —              | `{ authenticated: bool }`                                      |
 
 ### Ingest
 
-| Method | Path | Auth | Body | Returns |
-|---|---|---|---|---|
-| `POST` | `/api/upload` | ✅ | `multipart/form-data`: `file` (required) + optional `title`, `artist`, `album`, `albumArtist`, `releaseYear`, `trackNumber`, `vocalists` (repeatable or comma-separated) | `UploadResponse` (song + artist + album) |
-| `POST` | `/api/import/youtube` | ✅ | `{ url, title?, artist?, album?, albumArtist?, releaseYear?, trackNumber?, vocalists?: string[] }` | `UploadResponse` |
+| Method | Path                  | Auth | Body                                                                                                                                                                     | Returns                                  |
+| ------ | --------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| `POST` | `/api/upload`         | ✅   | `multipart/form-data`: `file` (required) + optional `title`, `artist`, `album`, `albumArtist`, `releaseYear`, `trackNumber`, `vocalists` (repeatable or comma-separated) | `UploadResponse` (song + artist + album) |
+| `POST` | `/api/import/youtube` | ✅   | `{ url, title?, artist?, album?, albumArtist?, releaseYear?, trackNumber?, vocalists?: string[] }`                                                                       | `UploadResponse`                         |
 
 ### Songs
 
-| Method | Path | Auth | Notes |
-|---|---|---|---|
-| `GET` | `/api/songs` | — | Query: `q`, `page`, `pageSize`, `artistId`, `albumId`, `vocalistId`. Paginated. |
-| `GET` | `/api/songs/:id` | — | Single song with artist + album + vocalists |
-| `PATCH` | `/api/songs/:id` | ✅ | Edit title/artist/album/albumArtist/releaseYear/trackNumber; `vocalists` replaces the list |
-| `DELETE` | `/api/songs/:id` | ✅ | Removes song + audio file from disk |
-| `GET` | `/api/songs/:id/stream` | — | **Range-streamed audio** (see below) |
+| Method   | Path                    | Auth | Notes                                                                                      |
+| -------- | ----------------------- | ---- | ------------------------------------------------------------------------------------------ |
+| `GET`    | `/api/songs`            | —    | Query: `q`, `page`, `pageSize`, `artistId`, `albumId`, `vocalistId`. Paginated.            |
+| `GET`    | `/api/songs/:id`        | —    | Single song with artist + album + vocalists                                                |
+| `PATCH`  | `/api/songs/:id`        | ✅   | Edit title/artist/album/albumArtist/releaseYear/trackNumber; `vocalists` replaces the list |
+| `DELETE` | `/api/songs/:id`        | ✅   | Removes song + audio file from disk                                                        |
+| `GET`    | `/api/songs/:id/stream` | —    | **Range-streamed audio** (see below)                                                       |
 
 ### Albums / Artists / Vocalists / Playlists
 
-| Method | Path | Auth |
-|---|---|---|
-| `GET` `/api/albums` | list (`?q=`, `?artistId=`) | — |
-| `POST` `/api/albums` | create | ✅ |
-| `GET` `/api/albums/:id` | album + songs (ordered by trackNumber) | — |
-| `DELETE` `/api/albums/:id` | | ✅ |
-| `GET` `/api/artists` | list (`?q=`) | — |
-| `GET` `/api/artists/:id` | artist + albums + songs | — |
-| `GET` `/api/vocalists` | list with song counts (`?q=`) | — |
-| `GET` `/api/vocalists/:id` | vocalist + songs + albums they appear on | — |
-| `GET` `/api/playlists` | list (`?q=`) | — |
-| `POST` `/api/playlists` | create | ✅ |
-| `GET` `/api/playlists/:id` | playlist + songs (ordered) | — |
-| `PATCH` `/api/playlists/:id` | update name/description/image | ✅ |
-| `DELETE` `/api/playlists/:id` | | ✅ |
-| `POST` `/api/playlists/:id/songs` | add song `{ songId, order? }` | ✅ |
-| `DELETE` `/api/playlists/:id/songs?songId=` | remove song | ✅ |
-| `PUT` `/api/playlists/:id/songs` | reorder `{ order: string[] }` | ✅ |
+| Method                                      | Path                                     | Auth |
+| ------------------------------------------- | ---------------------------------------- | ---- |
+| `GET` `/api/albums`                         | list (`?q=`, `?artistId=`)               | —    |
+| `POST` `/api/albums`                        | create                                   | ✅   |
+| `GET` `/api/albums/:id`                     | album + songs (ordered by trackNumber)   | —    |
+| `DELETE` `/api/albums/:id`                  |                                          | ✅   |
+| `GET` `/api/artists`                        | list (`?q=`)                             | —    |
+| `GET` `/api/artists/:id`                    | artist + albums + songs                  | —    |
+| `GET` `/api/vocalists`                      | list with song counts (`?q=`)            | —    |
+| `GET` `/api/vocalists/:id`                  | vocalist + songs + albums they appear on | —    |
+| `GET` `/api/playlists`                      | list (`?q=`)                             | —    |
+| `POST` `/api/playlists`                     | create                                   | ✅   |
+| `GET` `/api/playlists/:id`                  | playlist + songs (ordered)               | —    |
+| `PATCH` `/api/playlists/:id`                | update name/description/image            | ✅   |
+| `DELETE` `/api/playlists/:id`               |                                          | ✅   |
+| `POST` `/api/playlists/:id/songs`           | add song `{ songId, order? }`            | ✅   |
+| `DELETE` `/api/playlists/:id/songs?songId=` | remove song                              | ✅   |
+| `PUT` `/api/playlists/:id/songs`            | reorder `{ order: string[] }`            | ✅   |
 
 ### Other
 
-| Method | Path | Purpose |
-|---|---|---|
-| `GET` | `/api/artwork/:filename` | Serve a stored cover-art image (cached) |
-| `GET` | `/api/stats` | Counts + recently added + top played + top vocalists (for the home dashboard) |
-| `GET` | `/api` | Service info + endpoint list |
+| Method | Path                     | Purpose                                                                       |
+| ------ | ------------------------ | ----------------------------------------------------------------------------- |
+| `GET`  | `/api/artwork/:filename` | Serve a stored cover-art image (cached)                                       |
+| `GET`  | `/api/stats`             | Counts + recently added + top played + top vocalists (for the home dashboard) |
+| `GET`  | `/api`                   | Service info + endpoint list                                                  |
 
 ### Rate limiting
 
@@ -275,34 +275,34 @@ the client sends `Range: bytes=START-END` and the server replies with
 
 ```ts
 // 1. Look up the song + resolve its absolute path on disk.
-const song = await db.song.findUnique({ where: { id } })
-const filePath = resolveAudioPath(song.audioUrl)   // MUSICBOX_AUDIO_DIR/<file>
-const { size: fileSize } = await stat(filePath)
+const song = await db.song.findUnique({ where: { id } });
+const filePath = resolveAudioPath(song.audioUrl); // MUSICBOX_AUDIO_DIR/<file>
+const { size: fileSize } = await stat(filePath);
 
 // 2. Parse the Range header. Examples:
 //    Range: bytes=0-1023        -> first 1024 bytes
 //    Range: bytes=5000-         -> from byte 5000 to end
 //    Range: bytes=-500          -> last 500 bytes (suffix range)
-const rangeHeader = req.headers.get('range')
-const m = rangeHeader.match(/bytes=(\d*)-(\d*)/)
-let start = parseInt(m[1], 10)
-let end   = m[2] ? parseInt(m[2], 10) : fileSize - 1
-if (end >= fileSize) end = fileSize - 1
+const rangeHeader = req.headers.get("range");
+const m = rangeHeader.match(/bytes=(\d*)-(\d*)/);
+let start = parseInt(m[1], 10);
+let end = m[2] ? parseInt(m[2], 10) : fileSize - 1;
+if (end >= fileSize) end = fileSize - 1;
 
 // 3. Stream ONLY that slice — never the whole file.
-const nodeStream = createReadStream(filePath, { start, end })
-const webStream = Readable.toWeb(nodeStream)
+const nodeStream = createReadStream(filePath, { start, end });
+const webStream = Readable.toWeb(nodeStream);
 
 // 4. Reply 206 with the required headers.
 return new Response(webStream, {
   status: 206,
   headers: {
-    'Content-Range': `bytes ${start}-${end}/${fileSize}`,
-    'Accept-Ranges': 'bytes',
-    'Content-Length': String(end - start + 1),
-    'Content-Type': song.mimeType || 'audio/mpeg',
+    "Content-Range": `bytes ${start}-${end}/${fileSize}`,
+    "Accept-Ranges": "bytes",
+    "Content-Length": String(end - start + 1),
+    "Content-Type": song.mimeType || "audio/mpeg",
   },
-})
+});
 ```
 
 Key points:
@@ -317,7 +317,7 @@ Key points:
   to probe the end of a file for metadata.
 - **`416 Range Not Satisfiable`** is returned when `start >= fileSize`,
   with a `Content-Range: bytes */<size>` header so the client can recover.
-- **Play count** is incremented only on the *first* byte-range request
+- **Play count** is incremented only on the _first_ byte-range request
   (`bytes=0-` or no Range header), not on every seek — otherwise scrubbing
   would inflate the count.
 - **No full-file buffering, no `Buffer.concat`, no `sendFile`.** Just a
@@ -383,15 +383,15 @@ and set `MUSICBOX_YT_COOKIES=/path/to/cookies.txt`.
 
 ### What gets extracted automatically vs. manually
 
-| Field | Auto-extracted? | Notes |
-|---|---|---|
-| Audio file | ✅ yt-dlp | MP3, best quality |
-| Duration | ✅ music-metadata | Precise, from the MP3 frame headers |
-| Cover art | ✅ `--embed-thumbnail` | The video thumbnail |
-| Title | ⚠️ video title | Usually messy; override it |
-| Artist / Circle | ⚠️ channel name | Often not the real circle; override it |
-| Album | ❌ | Set manually if it belongs to one |
-| **Vocalists** | ❌ | **Always manual** — see below |
+| Field           | Auto-extracted?        | Notes                                  |
+| --------------- | ---------------------- | -------------------------------------- |
+| Audio file      | ✅ yt-dlp              | MP3, best quality                      |
+| Duration        | ✅ music-metadata      | Precise, from the MP3 frame headers    |
+| Cover art       | ✅ `--embed-thumbnail` | The video thumbnail                    |
+| Title           | ⚠️ video title         | Usually messy; override it             |
+| Artist / Circle | ⚠️ channel name        | Often not the real circle; override it |
+| Album           | ❌                     | Set manually if it belongs to one      |
+| **Vocalists**   | ❌                     | **Always manual** — see below          |
 
 ---
 
@@ -414,7 +414,7 @@ The solution in Hope's Musicbox:
    - When **uploading a file** (the Upload dialog has a vocalists tag-input).
    - When **importing from YouTube** (same tag-input).
    - When **editing a song** after the fact (Edit Song dialog — the
-     vocalist list is *replaced* with whatever you enter).
+     vocalist list is _replaced_ with whatever you enter).
 3. The tag-input offers **autocomplete from your existing vocalists**, so
    you don't get typos/duplicates ("3L" vs "３Ｌ").
 4. **Browse by vocalist**: the Library has a Vocalists tab, the Home page
@@ -443,17 +443,17 @@ API client can put it in the `Authorization: Bearer` header.
 
 ### What's protected vs. open
 
-| Operation | Auth required? |
-|---|---|
-| Browse (songs, albums, artists, vocalists, playlists) | ❌ open |
-| Stream audio | ❌ open |
-| Search | ❌ open |
-| Artwork | ❌ open |
-| **Upload a file** | ✅ |
-| **Import from YouTube** | ✅ |
-| **Edit a song** | ✅ |
-| **Delete** (song/album/playlist) | ✅ |
-| **Create / modify playlists** | ✅ |
+| Operation                                             | Auth required? |
+| ----------------------------------------------------- | -------------- |
+| Browse (songs, albums, artists, vocalists, playlists) | ❌ open        |
+| Stream audio                                          | ❌ open        |
+| Search                                                | ❌ open        |
+| Artwork                                               | ❌ open        |
+| **Upload a file**                                     | ✅             |
+| **Import from YouTube**                               | ✅             |
+| **Edit a song**                                       | ✅             |
+| **Delete** (song/album/playlist)                      | ✅             |
+| **Create / modify playlists**                         | ✅             |
 
 This means: if you share your Hope's Musicbox URL with a friend, they can
 **listen** to your whole library but **cannot** upload, edit, or delete
@@ -521,15 +521,15 @@ distinct from Spotify's green).
 
 ### Views
 
-| View | What's there |
-|---|---|
-| **Home** | Greeting, stat pills (songs/albums/artists/vocalists/playlists), Top played, Top vocalists, Recently added albums, Your playlists, Recently added songs |
-| **Search** | One input, debounced, searches songs + albums + artists + vocalists simultaneously |
-| **Library** | Tabs: Albums · Artists · Vocalists · Playlists · Songs. Songs tab has per-row edit/delete (admin) |
-| **Album** | Hero (cover, title, artist, year) + big play button + track table |
-| **Playlist** | Hero + track list + "Add songs" picker (admin) + remove/delete |
-| **Artist** | Hero (circle) + their albums grid + songs list |
-| **Vocalist** | Hero + "Appears on" albums + every song they sing on |
+| View         | What's there                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Home**     | Greeting, stat pills (songs/albums/artists/vocalists/playlists), Top played, Top vocalists, Recently added albums, Your playlists, Recently added songs |
+| **Search**   | One input, debounced, searches songs + albums + artists + vocalists simultaneously                                                                      |
+| **Library**  | Tabs: Albums · Artists · Vocalists · Playlists · Songs. Songs tab has per-row edit/delete (admin)                                                       |
+| **Album**    | Hero (cover, title, artist, year) + big play button + track table                                                                                       |
+| **Playlist** | Hero + track list + "Add songs" picker (admin) + remove/delete                                                                                          |
+| **Artist**   | Hero (circle) + their albums grid + songs list                                                                                                          |
+| **Vocalist** | Hero + "Appears on" albums + every song they sing on                                                                                                    |
 
 ### Dialogs
 
@@ -703,14 +703,14 @@ Tab** if you want a dedicated window. Log in with the password from
 
 ### Useful scripts
 
-| Command | What it does |
-|---|---|
-| `bun run dev` | Start Next.js dev server on `:3000` |
-| `bun run lint` | ESLint (Next.js + React rules) |
-| `bun run db:push` | Push `schema.prisma` to the DB + regenerate client |
-| `bun run db:generate` | Regenerate Prisma client after schema changes |
-| `bun run scripts/seed-demo.ts` | Generate + seed demo library |
-| `bun run scripts/fix-artwork.ts` | Re-generate any missing cover art |
+| Command                          | What it does                                       |
+| -------------------------------- | -------------------------------------------------- |
+| `bun run dev`                    | Start Next.js dev server on `:3000`                |
+| `bun run lint`                   | ESLint (Next.js + React rules)                     |
+| `bun run db:push`                | Push `schema.prisma` to the DB + regenerate client |
+| `bun run db:generate`            | Regenerate Prisma client after schema changes      |
+| `bun run scripts/seed-demo.ts`   | Generate + seed demo library                       |
+| `bun run scripts/fix-artwork.ts` | Re-generate any missing cover art                  |
 
 ---
 
@@ -762,13 +762,13 @@ uploading / importing.
 
 ### What the compose stack runs
 
-| Service | Image / build | Purpose | Exposed? |
-|---|---|---|---|
-| `db` | `postgres:15-alpine` | PostgreSQL, data in `/mnt/musicbox/db` | ❌ internal only (no port 5432 on host) |
-| `backend` | builds `deploy/apps/api` | Express API + streaming + yt-dlp | ❌ internal (`:8080`) |
-| `frontend` | builds `deploy/apps/frontend` | nginx-served React SPA | ❌ internal (`:80`) |
-| `caddy` | `caddy:alpine` | Reverse proxy + auto HTTPS | ✅ `:80`, `:443` on the host LAN |
-| `cloudflared` | `cloudflare/cloudflared:latest` | Outbound tunnel to Cloudflare | no ports (outbound only) |
+| Service       | Image / build                   | Purpose                                | Exposed?                                |
+| ------------- | ------------------------------- | -------------------------------------- | --------------------------------------- |
+| `db`          | `postgres:15-alpine`            | PostgreSQL, data in `/mnt/musicbox/db` | ❌ internal only (no port 5432 on host) |
+| `backend`     | builds `deploy/apps/api`        | Express API + streaming + yt-dlp       | ❌ internal (`:8080`)                   |
+| `frontend`    | builds `deploy/apps/frontend`   | nginx-served React SPA                 | ❌ internal (`:80`)                     |
+| `caddy`       | `caddy:alpine`                  | Reverse proxy + auto HTTPS             | ✅ `:80`, `:443` on the host LAN        |
+| `cloudflared` | `cloudflare/cloudflared:latest` | Outbound tunnel to Cloudflare          | no ports (outbound only)                |
 
 Traffic flow:
 
@@ -817,6 +817,7 @@ options**, both runnable on any cloud platform with persistent storage + Docker.
 **Option 1 — Next.js single container** (simplest, what's tested in this sandbox):
 one Docker image with the whole app + SQLite + ffmpeg + yt-dlp. Best for free
 tiers and fastest setup.
+
 - Files: [`Dockerfile`](Dockerfile), [`fly.toml`](fly.toml),
   [`docker-compose.cloud.yml`](docker-compose.cloud.yml)
 
@@ -824,6 +825,7 @@ tiers and fastest setup.
 four containers (PostgreSQL + Express API + React/Vite SPA + Caddy). Matches
 the architecture you originally requested; separate frontend/backend; Postgres
 for robust storage.
+
 - Files: [`deploy/docker-compose.express-cloud.yml`](deploy/docker-compose.express-cloud.yml),
   [`deploy/apps/api/`](deploy/apps/api/), [`deploy/apps/frontend/`](deploy/apps/frontend/)
 
@@ -834,12 +836,12 @@ for robust storage.
 
 ### Platforms
 
-| Platform | Cost | Best option |
-|---|---|---|
-| **Fly.io** | Free tier (~$2/mo after) | Option 1 (best fit) |
-| **Oracle Cloud** | Free forever | Either (full VPS, run docker compose) |
-| **Railway** | ~$5/mo | Option 1 (+ managed Postgres plugin) |
-| **Hetzner / DO** | €4-6/mo | Either (full VPS control) |
+| Platform         | Cost                     | Best option                           |
+| ---------------- | ------------------------ | ------------------------------------- |
+| **Fly.io**       | Free tier (~$2/mo after) | Option 1 (best fit)                   |
+| **Oracle Cloud** | Free forever             | Either (full VPS, run docker compose) |
+| **Railway**      | ~$5/mo                   | Option 1 (+ managed Postgres plugin)  |
+| **Hetzner / DO** | €4-6/mo                  | Either (full VPS control)             |
 
 ### Quick start — Option 1 on Fly.io (free, 5 minutes)
 
@@ -868,23 +870,23 @@ docker compose -f docker-compose.express-cloud.yml --env-file .env up -d --build
 
 ### Live Next.js app (`.env`)
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `DATABASE_URL` | `file:.../custom.db` | Prisma datasource URL (SQLite file path) |
-| `MUSICBOX_ADMIN_PASSWORD` | — | The single admin password (compared as bcrypt hash) |
-| `MUSICBOX_JWT_SECRET` | — | HS256 secret for signing JWTs |
-| `MUSICBOX_AUDIO_DIR` | `./storage/audio` | Where uploaded/imported audio files live |
-| `MUSICBOX_ARTWORK_DIR` | `./storage/artwork` | Where cover-art images live |
-| `MUSICBOX_YT_DLP_BIN` | `yt-dlp` | Path to the yt-dlp binary (override if not on PATH) |
-| `MUSICBOX_YT_COOKIES` | (empty) | Path to a `cookies.txt` for yt-dlp (bot-detection workaround) |
+| Variable                  | Default              | Purpose                                                       |
+| ------------------------- | -------------------- | ------------------------------------------------------------- |
+| `DATABASE_URL`            | `file:.../custom.db` | Prisma datasource URL (SQLite file path)                      |
+| `MUSICBOX_ADMIN_PASSWORD` | —                    | The single admin password (compared as bcrypt hash)           |
+| `MUSICBOX_JWT_SECRET`     | —                    | HS256 secret for signing JWTs                                 |
+| `MUSICBOX_AUDIO_DIR`      | `./storage/audio`    | Where uploaded/imported audio files live                      |
+| `MUSICBOX_ARTWORK_DIR`    | `./storage/artwork`  | Where cover-art images live                                   |
+| `MUSICBOX_YT_DLP_BIN`     | `yt-dlp`             | Path to the yt-dlp binary (override if not on PATH)           |
+| `MUSICBOX_YT_COOKIES`     | (empty)              | Path to a `cookies.txt` for yt-dlp (bot-detection workaround) |
 
 ### Production (`deploy/.env`)
 
-| Variable | Purpose |
-|---|---|
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | PostgreSQL credentials |
-| `MUSICBOX_ADMIN_PASSWORD`, `MUSICBOX_JWT_SECRET` | Same as above |
-| `CF_TUNNEL_TOKEN` | Cloudflare Tunnel token (from Zero Trust dashboard) |
+| Variable                                            | Purpose                                             |
+| --------------------------------------------------- | --------------------------------------------------- |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | PostgreSQL credentials                              |
+| `MUSICBOX_ADMIN_PASSWORD`, `MUSICBOX_JWT_SECRET`    | Same as above                                       |
+| `CF_TUNNEL_TOKEN`                                   | Cloudflare Tunnel token (from Zero Trust dashboard) |
 
 The backend also reads `MUSICBOX_AUDIO_DIR=/app/audio`,
 `MUSICBOX_ARTWORK_DIR=/app/artwork`, `DATABASE_URL=postgresql://...`,
@@ -967,10 +969,10 @@ in the top bar and re-enter your password.
 
 ### Artwork doesn't show
 
-- If only *some* artwork is missing, it's likely a gradient placeholder
+- If only _some_ artwork is missing, it's likely a gradient placeholder
   (no cover art was extracted). Upload a file with embedded art, or edit
   the song and the album will inherit art on next upload.
-- If *all* artwork is broken, check `MUSICBOX_ARTWORK_DIR` and that the
+- If _all_ artwork is broken, check `MUSICBOX_ARTWORK_DIR` and that the
   `/api/artwork/:filename` route can read files from it.
 
 ### Prisma "Cannot read properties of undefined (reading 'vocalist')"
@@ -1014,4 +1016,4 @@ Personal use. This is your musicbox — do what you like with it.
 
 ---
 
-*Built with care. Play it loud.*
+_Built with care. Play it loud._

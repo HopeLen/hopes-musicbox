@@ -1,27 +1,27 @@
-'use client'
+"use client";
 
 // Hope's Musicbox (mobile preview) — Mini player above the tab bar.
 
-import { usePlayerStore, formatTime } from '@/store/playerStore'
-import { songArtwork } from '@/lib/api/artwork'
-import { ArtworkImage } from '@/components/musicbox/ArtworkImage'
-import { Play, Pause, SkipForward } from 'lucide-react'
+import { usePlayerStore, formatTime } from "@/store/playerStore";
+import { songArtwork } from "@/lib/api/artwork";
+import { ArtworkImage } from "@/components/musicbox/ArtworkImage";
+import { Play, Pause, SkipForward } from "lucide-react";
 
 interface Props {
-  onOpen: () => void
+  onOpen: () => void;
 }
 
 export function MobileMiniPlayer({ onOpen }: Props) {
-  const currentSong = usePlayerStore((s) => s.currentSong)
-  const isPlaying = usePlayerStore((s) => s.isPlaying)
-  const togglePlay = usePlayerStore((s) => s.togglePlay)
-  const next = usePlayerStore((s) => s.next)
-  const progress = usePlayerStore((s) => s.progress)
-  const duration = usePlayerStore((s) => s.duration)
+  const currentSong = usePlayerStore((s) => s.currentSong);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const togglePlay = usePlayerStore((s) => s.togglePlay);
+  const next = usePlayerStore((s) => s.next);
+  const progress = usePlayerStore((s) => s.progress);
+  const duration = usePlayerStore((s) => s.duration);
 
-  if (!currentSong) return null
+  if (!currentSong) return null;
 
-  const pct = duration > 0 ? Math.min(100, (progress / duration) * 100) : 0
+  const pct = duration > 0 ? Math.min(100, (progress / duration) * 100) : 0;
 
   return (
     <div className="absolute bottom-14 left-0 right-0 z-10 border-t border-white/10 bg-[#1f1a2a]">
@@ -30,7 +30,10 @@ export function MobileMiniPlayer({ onOpen }: Props) {
         <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
       </div>
       <div className="flex items-center gap-2 px-2 py-2">
-        <button onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+        <button
+          onClick={onOpen}
+          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+        >
           <ArtworkImage
             src={songArtwork(currentSong)}
             alt={currentSong.title}
@@ -39,16 +42,18 @@ export function MobileMiniPlayer({ onOpen }: Props) {
             rounded="rounded-md"
           />
           <div className="min-w-0">
-            <div className="clamp-1 text-[13px] font-semibold text-foreground">{currentSong.title}</div>
+            <div className="clamp-1 text-[13px] font-semibold text-foreground">
+              {currentSong.title}
+            </div>
             <div className="clamp-1 text-[11px] text-muted-foreground">
-              {currentSong.artist?.name ?? 'Unknown Artist'}
+              {currentSong.artist?.name ?? "Unknown Artist"}
             </div>
           </div>
         </button>
         <div className="flex items-center gap-1">
           <button
             onClick={togglePlay}
-            aria-label={isPlaying ? 'Pause' : 'Play'}
+            aria-label={isPlaying ? "Pause" : "Play"}
             className="flex h-9 w-9 items-center justify-center rounded-full text-foreground"
           >
             {isPlaying ? (
@@ -67,5 +72,5 @@ export function MobileMiniPlayer({ onOpen }: Props) {
         </div>
       </div>
     </div>
-  )
+  );
 }

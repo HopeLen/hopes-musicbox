@@ -8,32 +8,42 @@
 //   import { registerPlaybackService } from './store/playbackService'
 //   registerPlaybackService()
 
-import TrackPlayer, { Event } from 'react-native-track-player'
-import { usePlayerStore } from './playerStore'
+import TrackPlayer, { Event } from "react-native-track-player";
+import { usePlayerStore } from "./playerStore";
 
 export function registerPlaybackService() {
   TrackPlayer.registerPlaybackService(async () => {
     TrackPlayer.addEventListener(Event.PlaybackState, (e) => {
-      usePlayerStore.getState()._onState(e.state)
-    })
+      usePlayerStore.getState()._onState(e.state);
+    });
     TrackPlayer.addEventListener(Event.PlaybackProgressUpdated, (e) => {
-      usePlayerStore.getState()._onProgress(e.position, e.duration, e.buffered)
-    })
+      usePlayerStore.getState()._onProgress(e.position, e.duration, e.buffered);
+    });
     TrackPlayer.addEventListener(Event.PlaybackTrackChanged, (e) => {
-      if (typeof e.track === 'number') {
-        usePlayerStore.getState()._onTrackChanged(e.track)
+      if (typeof e.track === "number") {
+        usePlayerStore.getState()._onTrackChanged(e.track);
       } else if (e.track == null && e.position === 0) {
         // queue ended
-        usePlayerStore.getState()._onEnded()
+        usePlayerStore.getState()._onEnded();
       }
-    })
+    });
     TrackPlayer.addEventListener(Event.PlaybackQueueEnded, () => {
-      usePlayerStore.getState()._onEnded()
-    })
-    TrackPlayer.addEventListener(Event.RemotePlay, () => usePlayerStore.getState().resume())
-    TrackPlayer.addEventListener(Event.RemotePause, () => usePlayerStore.getState().pause())
-    TrackPlayer.addEventListener(Event.RemoteNext, () => usePlayerStore.getState().next())
-    TrackPlayer.addEventListener(Event.RemotePrevious, () => usePlayerStore.getState().prev())
-    TrackPlayer.addEventListener(Event.RemoteSeek, (e) => usePlayerStore.getState().seek(e.position))
-  })
+      usePlayerStore.getState()._onEnded();
+    });
+    TrackPlayer.addEventListener(Event.RemotePlay, () =>
+      usePlayerStore.getState().resume(),
+    );
+    TrackPlayer.addEventListener(Event.RemotePause, () =>
+      usePlayerStore.getState().pause(),
+    );
+    TrackPlayer.addEventListener(Event.RemoteNext, () =>
+      usePlayerStore.getState().next(),
+    );
+    TrackPlayer.addEventListener(Event.RemotePrevious, () =>
+      usePlayerStore.getState().prev(),
+    );
+    TrackPlayer.addEventListener(Event.RemoteSeek, (e) =>
+      usePlayerStore.getState().seek(e.position),
+    );
+  });
 }

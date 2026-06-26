@@ -159,8 +159,13 @@
 
 /* Green equalizer bars (animated, shown on the currently-playing row) */
 @keyframes eq-bounce {
-  0%, 100% { transform: scaleY(0.35); }
-  50% { transform: scaleY(1); }
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
 }
 .eq-bar {
   width: 3px;
@@ -170,12 +175,20 @@
   transform-origin: bottom;
   animation: eq-bounce 0.9s ease-in-out infinite;
 }
-.eq-bar:nth-child(2) { animation-delay: 0.15s; }
-.eq-bar:nth-child(3) { animation-delay: 0.3s; }
-.eq-bar:nth-child(4) { animation-delay: 0.45s; }
+.eq-bar:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.eq-bar:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.eq-bar:nth-child(4) {
+  animation-delay: 0.45s;
+}
 
 /* Hide the native audio default controls look — we render our own UI */
-audio { display: none; }
+audio {
+  display: none;
+}
 
 /* Range slider track tint for the progress/volume sliders */
 input[type="range"].mbx-slider {
@@ -209,8 +222,14 @@ input[type="range"].mbx-slider::-moz-range-thumb {
 
 /* Subtle fade-in for view transitions */
 @keyframes mbx-fade-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .mbx-fade-in {
   animation: mbx-fade-in 0.25s ease-out both;

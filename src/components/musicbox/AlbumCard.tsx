@@ -1,17 +1,17 @@
-'use client'
+"use client";
 
 // Hope's Musicbox — Album card (grid tile). Clicking navigates to the album view.
 
-import { cn } from '@/lib/utils'
-import type { AlbumDTO } from '@/lib/types'
-import { albumArtwork } from '@/lib/api/artwork'
-import { ArtworkImage } from './ArtworkImage'
-import { Play } from 'lucide-react'
+import { cn } from "@/lib/utils";
+import type { AlbumDTO } from "@/lib/types";
+import { albumArtwork } from "@/lib/api/artwork";
+import { ArtworkImage } from "./ArtworkImage";
+import { Play } from "lucide-react";
 
 interface Props {
-  album: AlbumDTO
-  onOpen: (album: AlbumDTO) => void
-  onPlay?: (album: AlbumDTO) => void
+  album: AlbumDTO;
+  onOpen: (album: AlbumDTO) => void;
+  onPlay?: (album: AlbumDTO) => void;
 }
 
 export function AlbumCard({ album, onOpen, onPlay }: Props) {
@@ -31,8 +31,8 @@ export function AlbumCard({ album, onOpen, onPlay }: Props) {
         {onPlay && (
           <button
             onClick={(e) => {
-              e.stopPropagation()
-              onPlay(album)
+              e.stopPropagation();
+              onPlay(album);
             }}
             aria-label={`Play ${album.title}`}
             className="absolute bottom-2 right-2 flex h-11 w-11 translate-y-2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl opacity-0 transition-all hover:scale-105 group-hover:translate-y-0 group-hover:opacity-100"
@@ -41,11 +41,13 @@ export function AlbumCard({ album, onOpen, onPlay }: Props) {
           </button>
         )}
       </div>
-      <div className="clamp-1 text-sm font-semibold text-foreground">{album.title}</div>
+      <div className="clamp-1 text-sm font-semibold text-foreground">
+        {album.title}
+      </div>
       <div className="clamp-1 mt-1 text-xs text-muted-foreground">
-        {album.artist?.name ?? 'Unknown Artist'}
-        {album.releaseYear ? ` · ${album.releaseYear}` : ''}
+        {album.artist?.name ?? "Unknown Artist"}
+        {album.releaseYear ? ` · ${album.releaseYear}` : ""}
       </div>
     </div>
-  )
+  );
 }

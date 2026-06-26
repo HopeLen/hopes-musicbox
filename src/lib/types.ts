@@ -96,6 +96,6 @@ export interface PlayerState {
   progress: number; // seconds played
   duration: number; // seconds
   volume: number; // 0..1
-  repeat: 'off' | 'all' | 'one';
+  repeat: "off" | "all" | "one";
   shuffle: boolean;
 }

@@ -1,4 +1,4 @@
-'use client'
+"use client";
 
 // Hope's Musicbox — In-browser mobile preview.
 //
@@ -11,32 +11,38 @@
 // is the DOM mirror that runs in the Next.js preview sandbox so you can see
 // the mobile UX without a device.
 
-import { useState } from 'react'
-import { cn } from '@/lib/utils'
-import { useMobileNav } from '@/store/mobileNavStore'
-import { MobileHomeScreen } from './screens/MobileHomeScreen'
-import { MobileSearchScreen } from './screens/MobileSearchScreen'
-import { MobileLibraryScreen } from './screens/MobileLibraryScreen'
-import { MobileAlbumScreen } from './screens/MobileAlbumScreen'
-import { MobilePlaylistScreen } from './screens/MobilePlaylistScreen'
-import { MobileVocalistScreen } from './screens/MobileVocalistScreen'
-import { MobileArtistScreen } from './screens/MobileArtistScreen'
-import { MobileNowPlayingScreen } from './screens/MobileNowPlayingScreen'
-import { MobileMiniPlayer } from './screens/MobileMiniPlayer'
-import { MobileTabBar } from './screens/MobileTabBar'
-import { MobileStatusBar } from './screens/MobileStatusBar'
-import { Home, Search, Library as LibraryIcon, ChevronLeft } from 'lucide-react'
+import { useState } from "react";
+import { cn } from "@/lib/utils";
+import { useMobileNav } from "@/store/mobileNavStore";
+import { MobileHomeScreen } from "./screens/MobileHomeScreen";
+import { MobileSearchScreen } from "./screens/MobileSearchScreen";
+import { MobileLibraryScreen } from "./screens/MobileLibraryScreen";
+import { MobileAlbumScreen } from "./screens/MobileAlbumScreen";
+import { MobilePlaylistScreen } from "./screens/MobilePlaylistScreen";
+import { MobileVocalistScreen } from "./screens/MobileVocalistScreen";
+import { MobileArtistScreen } from "./screens/MobileArtistScreen";
+import { MobileNowPlayingScreen } from "./screens/MobileNowPlayingScreen";
+import { MobileMiniPlayer } from "./screens/MobileMiniPlayer";
+import { MobileTabBar } from "./screens/MobileTabBar";
+import { MobileStatusBar } from "./screens/MobileStatusBar";
+import {
+  Home,
+  Search,
+  Library as LibraryIcon,
+  ChevronLeft,
+} from "lucide-react";
 
 export function MobileApp() {
-  const view = useMobileNav((s) => s.view)
-  const tab = useMobileNav((s) => s.tab)
-  const goTab = useMobileNav((s) => s.goTab)
-  const back = useMobileNav((s) => s.back)
-  const canGoBack = useMobileNav((s) => s.history.length > 0)
-  const openNowPlaying = useMobileNav((s) => s.openNowPlaying)
-  const [nowPlayingOpen, setNowPlayingOpen] = useState(false)
+  const view = useMobileNav((s) => s.view);
+  const tab = useMobileNav((s) => s.tab);
+  const goTab = useMobileNav((s) => s.goTab);
+  const back = useMobileNav((s) => s.back);
+  const canGoBack = useMobileNav((s) => s.history.length > 0);
+  const openNowPlaying = useMobileNav((s) => s.openNowPlaying);
+  const [nowPlayingOpen, setNowPlayingOpen] = useState(false);
 
-  const isTabScreen = view.name === 'home' || view.name === 'search' || view.name === 'library'
+  const isTabScreen =
+    view.name === "home" || view.name === "search" || view.name === "library";
 
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-background/60 p-4">
@@ -62,13 +68,21 @@ export function MobileApp() {
           )}
 
           <div className="min-h-full pb-28">
-            {view.name === 'home' && <MobileHomeScreen />}
-            {view.name === 'search' && <MobileSearchScreen />}
-            {view.name === 'library' && <MobileLibraryScreen />}
-            {view.name === 'album' && <MobileAlbumScreen key={view.id} id={view.id} />}
-            {view.name === 'playlist' && <MobilePlaylistScreen key={view.id} id={view.id} />}
-            {view.name === 'vocalist' && <MobileVocalistScreen key={view.id} id={view.id} />}
-            {view.name === 'artist' && <MobileArtistScreen key={view.id} id={view.id} />}
+            {view.name === "home" && <MobileHomeScreen />}
+            {view.name === "search" && <MobileSearchScreen />}
+            {view.name === "library" && <MobileLibraryScreen />}
+            {view.name === "album" && (
+              <MobileAlbumScreen key={view.id} id={view.id} />
+            )}
+            {view.name === "playlist" && (
+              <MobilePlaylistScreen key={view.id} id={view.id} />
+            )}
+            {view.name === "vocalist" && (
+              <MobileVocalistScreen key={view.id} id={view.id} />
+            )}
+            {view.name === "artist" && (
+              <MobileArtistScreen key={view.id} id={view.id} />
+            )}
           </div>
 
           {/* Mini player (above tab bar) */}
@@ -81,9 +95,9 @@ export function MobileApp() {
             tab={tab}
             onTab={(t) => goTab(t)}
             tabs={[
-              { key: 'home', label: 'Home', icon: Home },
-              { key: 'search', label: 'Search', icon: Search },
-              { key: 'library', label: 'Library', icon: LibraryIcon },
+              { key: "home", label: "Home", icon: Home },
+              { key: "search", label: "Search", icon: Search },
+              { key: "library", label: "Library", icon: LibraryIcon },
             ]}
           />
         )}
@@ -101,20 +115,21 @@ export function MobileApp() {
       <div className="ml-8 hidden max-w-xs lg:block">
         <h2 className="text-lg font-bold">Mobile preview</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          A live, interactive mockup of the React Native app in{' '}
+          A live, interactive mockup of the React Native app in{" "}
           <code className="rounded bg-white/10 px-1">/mobile</code>. Same API,
           same purple theme, same Range-streamed audio — tap a song and it
           really plays.
         </p>
         <p className="mt-3 text-xs text-muted-foreground">
-          Tap the bottom tabs, open an album, tap the mini-player for the
-          full Now Playing screen. The actual Expo app builds from the same
-          screens (see <code className="rounded bg-white/10 px-1">mobile/README.md</code>).
+          Tap the bottom tabs, open an album, tap the mini-player for the full
+          Now Playing screen. The actual Expo app builds from the same screens
+          (see{" "}
+          <code className="rounded bg-white/10 px-1">mobile/README.md</code>).
         </p>
       </div>
     </div>
-  )
+  );
 }
 
 // Re-export for convenience
-export { openNowPlaying } from '@/store/mobileNavStore'
+export { openNowPlaying } from "@/store/mobileNavStore";

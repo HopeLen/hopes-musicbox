@@ -1,53 +1,53 @@
-'use client'
+"use client";
 
 // Hope's Musicbox — Album detail view.
 // Hero header (cover, title, artist, year) + song table + big play button.
 
-import { useEffect, useState } from 'react'
-import { api } from '@/lib/api/client'
-import { useUIStore } from '@/store/uiStore'
-import { usePlayerStore } from '@/store/playerStore'
-import { useAddToPlaylist } from '@/store/addToPlaylistStore'
-import { useAuthStore } from '@/store/authStore'
-import type { AlbumWithSongsDTO } from '@/lib/types'
-import { albumArtwork } from '@/lib/api/artwork'
-import { ArtworkImage } from '@/components/musicbox/ArtworkImage'
-import { SongRow } from '@/components/musicbox/SongRow'
-import { EmptyState } from './shared'
-import { Button } from '@/components/ui/button'
-import { Play, Pause, Clock, Disc3, ChevronLeft } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api/client";
+import { useUIStore } from "@/store/uiStore";
+import { usePlayerStore } from "@/store/playerStore";
+import { useAddToPlaylist } from "@/store/addToPlaylistStore";
+import { useAuthStore } from "@/store/authStore";
+import type { AlbumWithSongsDTO } from "@/lib/types";
+import { albumArtwork } from "@/lib/api/artwork";
+import { ArtworkImage } from "@/components/musicbox/ArtworkImage";
+import { SongRow } from "@/components/musicbox/SongRow";
+import { EmptyState } from "./shared";
+import { Button } from "@/components/ui/button";
+import { Play, Pause, Clock, Disc3, ChevronLeft } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export function AlbumView({ id }: { id: string }) {
-  const go = useUIStore((s) => s.go)
-  const back = useUIStore((s) => s.back)
-  const playQueue = usePlayerStore((s) => s.playQueue)
-  const togglePlay = usePlayerStore((s) => s.togglePlay)
-  const currentSong = usePlayerStore((s) => s.currentSong)
-  const isPlaying = usePlayerStore((s) => s.isPlaying)
-  const queue = usePlayerStore((s) => s.queue)
-  const authStatus = useAuthStore((s) => s.status)
+  const go = useUIStore((s) => s.go);
+  const back = useUIStore((s) => s.back);
+  const playQueue = usePlayerStore((s) => s.playQueue);
+  const togglePlay = usePlayerStore((s) => s.togglePlay);
+  const currentSong = usePlayerStore((s) => s.currentSong);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const queue = usePlayerStore((s) => s.queue);
+  const authStatus = useAuthStore((s) => s.status);
 
-  const [album, setAlbum] = useState<AlbumWithSongsDTO | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [album, setAlbum] = useState<AlbumWithSongsDTO | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let cancelled = false
+    let cancelled = false;
     api
       .album(id)
       .then((a) => {
         if (!cancelled) {
-          setAlbum(a)
-          setLoading(false)
+          setAlbum(a);
+          setLoading(false);
         }
       })
       .catch(() => {
-        if (!cancelled) setLoading(false)
-      })
+        if (!cancelled) setLoading(false);
+      });
     return () => {
-      cancelled = true
-    }
-  }, [id])
+      cancelled = true;
+    };
+  }, [id]);
 
   if (loading) {
     return (
@@ -62,31 +62,42 @@ export function AlbumView({ id }: { id: string }) {
         </div>
         <div className="space-y-2">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-14 animate-pulse rounded-md bg-white/[0.03]" />
+            <div
+              key={i}
+              className="h-14 animate-pulse rounded-md bg-white/[0.03]"
+            />
           ))}
         </div>
       </div>
-    )
+    );
   }
 
   if (!album) {
-    return <EmptyState icon={<Disc3 className="h-8 w-8" />} title="Album not found" />
+    return (
+      <EmptyState
+        icon={<Disc3 className="h-8 w-8" />}
+        title="Album not found"
+      />
+    );
   }
 
-  const songs = album.songs.map((t) => t.song)
+  const songs = album.songs.map((t) => t.song);
   const isAlbumPlaying =
     songs.length > 0 &&
     songs.some((s) => s.id === currentSong?.id) &&
     queue.length === songs.length &&
-    isPlaying
+    isPlaying;
 
   const handlePlay = () => {
-    if (songs.some((s) => s.id === currentSong?.id) && queue.length === songs.length) {
-      togglePlay()
+    if (
+      songs.some((s) => s.id === currentSong?.id) &&
+      queue.length === songs.length
+    ) {
+      togglePlay();
     } else if (songs[0]) {
-      playQueue(songs, 0)
+      playQueue(songs, 0);
     }
-  }
+  };
 
   return (
     <div className="mbx-fade-in space-y-6">
@@ -110,18 +121,22 @@ export function AlbumView({ id }: { id: string }) {
           <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Album
           </div>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-5xl">{album.title}</h1>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-5xl">
+            {album.title}
+          </h1>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm text-muted-foreground sm:justify-start">
             {album.artist && (
               <button
-                onClick={() => go({ name: 'artist', id: album.artist!.id })}
+                onClick={() => go({ name: "artist", id: album.artist!.id })}
                 className="font-medium text-foreground hover:underline"
               >
                 {album.artist.name}
               </button>
             )}
             {album.releaseYear && <span>· {album.releaseYear}</span>}
-            <span>· {songs.length} song{songs.length !== 1 ? 's' : ''}</span>
+            <span>
+              · {songs.length} song{songs.length !== 1 ? "s" : ""}
+            </span>
           </div>
         </div>
       </div>
@@ -133,7 +148,7 @@ export function AlbumView({ id }: { id: string }) {
           disabled={songs.length === 0}
           size="lg"
           className="h-12 w-12 rounded-full p-0"
-          aria-label={isAlbumPlaying ? 'Pause' : 'Play album'}
+          aria-label={isAlbumPlaying ? "Pause" : "Play album"}
         >
           {isAlbumPlaying ? (
             <Pause className="h-5 w-5 fill-current" />
@@ -145,7 +160,10 @@ export function AlbumView({ id }: { id: string }) {
 
       {/* Song list */}
       {songs.length === 0 ? (
-        <EmptyState icon={<Disc3 className="h-8 w-8" />} title="This album has no songs" />
+        <EmptyState
+          icon={<Disc3 className="h-8 w-8" />}
+          title="This album has no songs"
+        />
       ) : (
         <div className="rounded-lg bg-white/[0.02] p-2">
           <div className="mb-1 grid grid-cols-[auto_1fr_auto] items-center gap-3 border-b border-white/5 px-2 pb-2 text-xs uppercase tracking-wider text-muted-foreground">
@@ -160,12 +178,12 @@ export function AlbumView({ id }: { id: string }) {
               index={i + 1}
               queue={songs}
               onAddToPlaylist={(s) => useAddToPlaylist.getState().open(s)}
-              canEdit={authStatus === 'authenticated'}
+              canEdit={authStatus === "authenticated"}
               canDelete={false}
             />
           ))}
         </div>
       )}
     </div>
-  )
+  );
 }

@@ -1,51 +1,51 @@
-'use client'
+"use client";
 
 // Hope's Musicbox — Vocalist detail view.
 // Shows every song a (often guest) vocalist appears on, plus the albums those
 // songs come from. Built for the Touhou-circle use case where one vocalist
 // sings across many different circles/albums.
 
-import { useEffect, useState } from 'react'
-import { api } from '@/lib/api/client'
-import { useUIStore } from '@/store/uiStore'
-import { usePlayerStore } from '@/store/playerStore'
-import { useAddToPlaylist } from '@/store/addToPlaylistStore'
-import type { SongDTO, AlbumDTO, VocalistDTO } from '@/lib/types'
-import { AlbumCard } from '@/components/musicbox/AlbumCard'
-import { SongRow } from '@/components/musicbox/SongRow'
-import { CardGrid, EmptyState, SectionHeader } from './shared'
-import { Button } from '@/components/ui/button'
-import { Play, Mic2, ChevronLeft } from 'lucide-react'
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api/client";
+import { useUIStore } from "@/store/uiStore";
+import { usePlayerStore } from "@/store/playerStore";
+import { useAddToPlaylist } from "@/store/addToPlaylistStore";
+import type { SongDTO, AlbumDTO, VocalistDTO } from "@/lib/types";
+import { AlbumCard } from "@/components/musicbox/AlbumCard";
+import { SongRow } from "@/components/musicbox/SongRow";
+import { CardGrid, EmptyState, SectionHeader } from "./shared";
+import { Button } from "@/components/ui/button";
+import { Play, Mic2, ChevronLeft } from "lucide-react";
 
 type VocalistDetail = VocalistDTO & {
-  songs: SongDTO[]
-  albums: (AlbumDTO & { artistName: string | null })[]
-}
+  songs: SongDTO[];
+  albums: (AlbumDTO & { artistName: string | null })[];
+};
 
 export function VocalistView({ id }: { id: string }) {
-  const go = useUIStore((s) => s.go)
-  const back = useUIStore((s) => s.back)
+  const go = useUIStore((s) => s.go);
+  const back = useUIStore((s) => s.back);
 
-  const [vocalist, setVocalist] = useState<VocalistDetail | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [vocalist, setVocalist] = useState<VocalistDetail | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let cancelled = false
+    let cancelled = false;
     api
       .vocalist(id)
       .then((v: VocalistDetail) => {
         if (!cancelled) {
-          setVocalist(v)
-          setLoading(false)
+          setVocalist(v);
+          setLoading(false);
         }
       })
       .catch(() => {
-        if (!cancelled) setLoading(false)
-      })
+        if (!cancelled) setLoading(false);
+      });
     return () => {
-      cancelled = true
-    }
-  }, [id])
+      cancelled = true;
+    };
+  }, [id]);
 
   if (loading) {
     return (
@@ -55,16 +55,22 @@ export function VocalistView({ id }: { id: string }) {
           <div className="h-10 w-48 animate-pulse rounded bg-white/5" />
         </div>
       </div>
-    )
+    );
   }
 
   if (!vocalist) {
-    return <EmptyState icon={<Mic2 className="h-8 w-8" />} title="Vocalist not found" />
+    return (
+      <EmptyState
+        icon={<Mic2 className="h-8 w-8" />}
+        title="Vocalist not found"
+      />
+    );
   }
 
   const playAll = () => {
-    if (vocalist.songs[0]) usePlayerStore.getState().playQueue(vocalist.songs, 0)
-  }
+    if (vocalist.songs[0])
+      usePlayerStore.getState().playQueue(vocalist.songs, 0);
+  };
 
   return (
     <div className="mbx-fade-in space-y-8">
@@ -84,12 +90,14 @@ export function VocalistView({ id }: { id: string }) {
           <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Vocalist
           </div>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-5xl">{vocalist.name}</h1>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-5xl">
+            {vocalist.name}
+          </h1>
           <div className="mt-3 text-sm text-muted-foreground">
-            {vocalist.songs.length} song{vocalist.songs.length !== 1 ? 's' : ''}
+            {vocalist.songs.length} song{vocalist.songs.length !== 1 ? "s" : ""}
             {vocalist.albums.length > 0
-              ? ` · ${vocalist.albums.length} album${vocalist.albums.length !== 1 ? 's' : ''}`
-              : ''}
+              ? ` · ${vocalist.albums.length} album${vocalist.albums.length !== 1 ? "s" : ""}`
+              : ""}
           </div>
         </div>
       </div>
@@ -115,7 +123,7 @@ export function VocalistView({ id }: { id: string }) {
               <AlbumCard
                 key={album.id}
                 album={album}
-                onOpen={(a) => go({ name: 'album', id: a.id })}
+                onOpen={(a) => go({ name: "album", id: a.id })}
               />
             ))}
           </CardGrid>
@@ -140,8 +148,11 @@ export function VocalistView({ id }: { id: string }) {
           </div>
         </section>
       ) : (
-        <EmptyState icon={<Mic2 className="h-8 w-8" />} title="No songs for this vocalist yet" />
+        <EmptyState
+          icon={<Mic2 className="h-8 w-8" />}
+          title="No songs for this vocalist yet"
+        />
       )}
     </div>
-  )
+  );
 }
