@@ -809,18 +809,40 @@ docker compose exec backend bun run prisma:migrate   # if schema changed
 
 ## Cloud deployment (Fly.io / Railway / VPS)
 
-Don't have a home lab? The app ships as a **single Docker container** with
-ffmpeg + yt-dlp bundled — it runs on any cloud platform that gives you
-persistent storage + Docker. **No code changes needed.**
+Don't have a home lab? The app ships with **two Docker-based cloud deployment
+options**, both runnable on any cloud platform with persistent storage + Docker.
 
-| Platform | Cost | Best for |
+### Two architectures, your choice
+
+**Option 1 — Next.js single container** (simplest, what's tested in this sandbox):
+one Docker image with the whole app + SQLite + ffmpeg + yt-dlp. Best for free
+tiers and fastest setup.
+- Files: [`Dockerfile`](Dockerfile), [`fly.toml`](fly.toml),
+  [`docker-compose.cloud.yml`](docker-compose.cloud.yml)
+
+**Option 2 — Express + PostgreSQL stack** (the original spec from `deploy/`):
+four containers (PostgreSQL + Express API + React/Vite SPA + Caddy). Matches
+the architecture you originally requested; separate frontend/backend; Postgres
+for robust storage.
+- Files: [`deploy/docker-compose.express-cloud.yml`](deploy/docker-compose.express-cloud.yml),
+  [`deploy/apps/api/`](deploy/apps/api/), [`deploy/apps/frontend/`](deploy/apps/frontend/)
+
+> **Honesty note:** Option 1 is the implementation that's been verified
+> working end-to-end in this environment. Option 2 is a faithful port but
+> couldn't be runtime-tested here (no Docker in the sandbox). Both share the
+> identical API contract + data model, so the frontend works with either.
+
+### Platforms
+
+| Platform | Cost | Best option |
 |---|---|---|
-| **Fly.io** | Free tier (~$2/mo after) | Persistent volumes, no timeouts — **best fit** |
-| **Oracle Cloud** | Free forever | Always-free ARM VPS (24GB RAM) |
-| **Railway** | ~$5/mo | Easiest "git push → deployed" |
-| **Hetzner / DO** | €4-6/mo | Cheap VPS with full control |
+| **Fly.io** | Free tier (~$2/mo after) | Option 1 (best fit) |
+| **Oracle Cloud** | Free forever | Either (full VPS, run docker compose) |
+| **Railway** | ~$5/mo | Option 1 (+ managed Postgres plugin) |
+| **Hetzner / DO** | €4-6/mo | Either (full VPS control) |
 
-**Quick start (Fly.io, free):**
+### Quick start — Option 1 on Fly.io (free, 5 minutes)
+
 ```bash
 fly launch --no-deploy
 fly volumes create musicbox_data --size 1
@@ -830,13 +852,15 @@ fly deploy
 fly open
 ```
 
-→ **Full step-by-step for all platforms: [`deploy/cloud/README.md`](deploy/cloud/README.md)**
+### Quick start — Option 2 (Express stack) on a VPS
 
-Key files:
-- [`Dockerfile`](Dockerfile) — Next.js standalone + ffmpeg + yt-dlp
-- [`fly.toml`](fly.toml) — Fly.io config with persistent volume
-- [`docker-compose.cloud.yml`](docker-compose.cloud.yml) — VPS one-command deploy
-- [`Caddyfile.cloud`](Caddyfile.cloud) — optional automatic HTTPS for VPS
+```bash
+git clone <your-repo> hopes-musicbox && cd hopes-musicbox/deploy
+cp .env.example .env && nano .env   # set passwords + DOMAIN
+docker compose -f docker-compose.express-cloud.yml --env-file .env up -d --build
+```
+
+→ **Full step-by-step for both options + all platforms: [`deploy/cloud/README.md`](deploy/cloud/README.md)**
 
 ---
 

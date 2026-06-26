@@ -1,332 +1,321 @@
 # Deploying Hope's Musicbox to the Cloud
 
-Can't self-host on a home lab? No problem. The app ships as a single Docker
-container with everything bundled (ffmpeg + yt-dlp), so it runs on any cloud
-platform that gives you **persistent storage** + **Docker**. Here are the best
-options, ranked by ease and cost.
+Can't self-host on a home lab? No problem. The app ships with **two
+Docker-based deployment options**, both runnable on any cloud platform with
+persistent storage + Docker.
 
 ---
 
-## TL;DR — which should I pick?
+## First: pick your architecture
 
-| Platform | Cost | Difficulty | Why |
+This repo contains **two implementations** of the same product. You can deploy
+either one to the cloud. They have identical features.
+
+### Option 1 — Next.js single container (simplest)
+
+| | |
+|---|---|
+| **What** | The Next.js 16 app (API routes + UI in one process), SQLite, all bundled in one Docker image |
+| **Files** | [`Dockerfile`](../../Dockerfile) (repo root), [`fly.toml`](../../fly.toml), [`docker-compose.cloud.yml`](../../docker-compose.cloud.yml) |
+| **Containers** | **1** (the Next.js app) |
+| **Database** | SQLite (one file on the volume) — or Postgres if you set `DATABASE_URL` |
+| **Pros** | Simplest; fewest moving parts; this is the exact code running in the preview sandbox |
+| **Cons** | Single process; SQLite (fine for one user, less so for many concurrent writers) |
+| **Best for** | Personal use, fastest setup, free tiers |
+
+### Option 2 — Express + PostgreSQL stack (the original spec)
+
+| | |
+|---|---|
+| **What** | The Turborepo monorepo: separate Express+Prisma API, React+Vite SPA, PostgreSQL 15, Caddy reverse proxy |
+| **Files** | [`deploy/docker-compose.express-cloud.yml`](../docker-compose.express-cloud.yml), [`deploy/apps/api/`](../apps/api/), [`deploy/apps/frontend/`](../apps/frontend/), [`deploy/Caddyfile`](../Caddyfile) |
+| **Containers** | **4** (db + backend + frontend + caddy) |
+| **Database** | PostgreSQL 15 (managed in a container) |
+| **Pros** | Matches the architecture you originally specified; separate frontend/backend (scale independently); Postgres is more robust |
+| **Cons** | More moving parts; heavier (4 containers); the Express code was ported but not runtime-tested in this sandbox |
+| **Best for** | When you want the production architecture as specced, or expect concurrent access |
+
+> **Honest note on Option 2:** the Express backend in `deploy/apps/api/src/index.ts`
+> is a faithful ~1,300-line port of the Next.js API routes (same streaming logic,
+> same upload/metadata pipeline, same auth). It was written carefully but could
+> not be executed in this sandbox (no Docker runtime here), so treat it as
+> "should work" rather than "verified working". The Next.js image (Option 1) is
+> the verified path.
+
+### Which should I pick?
+
+- **Just want it running, free, now** → Option 1 on Fly.io (5-minute setup)
+- **Want the original Express + Postgres architecture** → Option 2 on a VPS
+- **Not sure** → Start with Option 1; you can always migrate later (the data
+  model + API contract are identical, so the frontend doesn't care which
+  backend serves it)
+
+---
+
+## Pick your cloud platform
+
+| Platform | Cost | Difficulty | Works with |
 |---|---|---|---|
-| **[Fly.io](#option-a-flyio--recommended-free-tier)** | **Free** tier (then ~$2/mo) | Easy | Persistent volumes, Docker, free HTTPS, no timeouts. **Best fit.** |
-| **[Oracle Cloud VPS](#option-c-vps--cheapest-long-term)** | **Free** forever | Medium | Always-free ARM VM (24GB RAM!), run Docker Compose directly |
-| **[Railway](#option-b-railway--easiest-paid)** | ~$5/mo | Easiest | Git push → deployed. Managed Postgres plugin |
-| **[Hetzner / DO VPS](#option-c-vps--cheapest-long-term)** | ~€4/mo | Medium | Cheap VPS, full control, Docker Compose |
+| **[Fly.io](#flyio)** | **Free** tier (~$2/mo after) | Easy | Option 1 (best fit) |
+| **[VPS](#vps--oracle-free--hetzner--do)** | **Free** (Oracle) or ~€4/mo | Medium | **Both** options |
+| **[Railway](#railway)** | ~$5/mo | Easiest | Option 1 (+ managed Postgres) |
 
-**If you want zero cost**: Fly.io free tier or Oracle Cloud free tier.
-**If you want zero effort**: Railway.
-**If you want full control + cheap**: Hetzner VPS + Docker Compose.
+**Zero cost** → Fly.io free tier, or Oracle Cloud free VPS.
+**Zero effort** → Railway.
+**Full control + cheap** → Hetzner VPS + Docker Compose.
 
 ---
 
-## What's in the Docker image
+## Option 1: Next.js single container
 
-The `Dockerfile` (repo root) bundles:
+### What's in the image
 
+The [`Dockerfile`](../../Dockerfile) (repo root) bundles:
 - **Next.js standalone** — the entire app in a minimal Node.js image
-- **ffmpeg** — for YouTube import transcoding + demo audio generation
+- **ffmpeg** — for YouTube import transcoding
 - **yt-dlp** — for YouTube downloads
 - **Prisma CLI** — runs `prisma db push` on boot to create/migrate the DB
 
-All persistent data lives in `/app/data` inside the container:
+All persistent data lives in `/app/data`:
 - `custom.db` — the SQLite database
 - `audio/` — uploaded/imported audio files
 - `artwork/` — cover-art images
 
-**You must mount a persistent volume at `/app/data`** — otherwise everything is
-lost on restart.
+### Fly.io
 
----
-
-## Option A: Fly.io — recommended (free tier)
-
-Fly.io is the best fit: persistent volumes, Docker support, automatic HTTPS,
-no serverless timeouts (so YouTube downloads work), and a generous free tier.
-
-### Steps
+Fly.io is the best fit: persistent volumes, Docker, free HTTPS, no serverless
+timeouts (so YouTube downloads work).
 
 ```bash
-# 1. Install the Fly CLI
+# 1. Install + auth
 curl -L https://fly.io/install.sh | sh
+fly auth signup
 
-# 2. Sign up + log in
-fly auth signup   # or: fly auth login
+# 2. From the repo root
+fly launch --no-deploy      # creates the app + reads fly.toml
 
-# 3. Clone your repo
-git clone <your-repo> hopes-musicbox
-cd hopes-musicbox
-
-# 4. Launch the app (creates the Fly app + reads fly.toml)
-fly launch --no-deploy
-#   - Choose a region near you
-#   - Say YES to "create a volume" if prompted
-
-# 5. Create a 1GB persistent volume (if not created in step 4)
+# 3. Persistent volume (survives restarts)
 fly volumes create musicbox_data --size 1
 
-# 6. Set your secrets
+# 4. Secrets
 fly secrets set MUSICBOX_ADMIN_PASSWORD="your-strong-password"
 fly secrets set MUSICBOX_JWT_SECRET="$(openssl rand -hex 32)"
 
-# 7. Deploy!
+# 5. Deploy + open
 fly deploy
-
-# 8. Open it
 fly open
 ```
 
-Your app is now at `https://hopes-musicbox.fly.dev` (or whatever name you chose).
+Your app is at `https://<app-name>.fly.dev`.
 
-### Why Fly.io works for this app
-
-| Requirement | Fly.io | Vercel/Netlify |
-|---|---|---|
-| Persistent filesystem (audio files) | ✅ volumes | ❌ ephemeral |
-| ffmpeg / yt-dlp | ✅ Docker | ❌ not installable |
-| Long requests (YouTube download 30s+) | ✅ no timeout | ❌ 10-60s timeout |
-| SQLite | ✅ on volume | ❌ ephemeral |
-| Automatic HTTPS | ✅ | ✅ |
-
-### Managing your data
+### VPS (Oracle / Hetzner / DO)
 
 ```bash
-# SSH into the running container
-fly ssh console
-
-# Check the data dir
-ls /app/data/
-
-# Back up the whole library (DB + audio + art) to your machine
-fly ssh sftp get /app/data ./musicbox-backup
-```
-
-### Scaling notes
-
-- The free tier gives you ~3 shared-CPU VMs. One is plenty for personal use.
-- `auto_stop_machines = true` pauses the VM when idle (saves free-tier
-  allowance). It wakes in ~1s on the next request.
-- If your library grows past 1GB, resize the volume:
-  `fly volumes extend musicbox_data --size 5`
-
----
-
-## Option B: Railway — easiest (paid)
-
-Railway is the simplest "git push → deployed" experience. ~$5/mo after the
-free trial.
-
-### Steps
-
-1. Push your repo to GitHub.
-2. Go to [railway.app](https://railway.app) → New Project → Deploy from GitHub.
-3. Railway auto-detects the `Dockerfile` and builds it.
-4. Add a **persistent volume**: Settings → Volumes → add `/app/data`.
-5. Set variables:
-   - `MUSICBOX_ADMIN_PASSWORD` = your password
-   - `MUSICBOX_JWT_SECRET` = a random string
-6. Railway gives you a `xxx.up.railway.app` URL with HTTPS automatically.
-
-### With PostgreSQL instead of SQLite
-
-If you prefer a managed DB (so you don't depend on the volume):
-
-1. In Railway, add a **PostgreSQL** plugin.
-2. Copy the `DATABASE_URL` it gives you.
-3. Change `prisma/schema.prisma`: `provider = "postgresql"`.
-4. Set the `DATABASE_URL` variable on the app service.
-5. Rebuild. The Dockerfile's `prisma db push` will create the tables in Postgres.
-
----
-
-## Option C: VPS — cheapest long-term
-
-A Virtual Private Server gives you a full Linux box with a public IP. You run
-Docker Compose directly — no platform lock-in, full control.
-
-### Best VPS deals
-
-| Provider | Price | Specs | Notes |
-|---|---|---|---|
-| **[Oracle Cloud Free Tier](https://www.oracle.com/cloud/free/)** | **$0 forever** | 4 ARM cores, 24GB RAM, 200GB disk | Ampere A1 — amazing for free. Must claim quickly (limited). |
-| **[Hetzner Cloud](https://www.hetzner.com/cloud)** | **€4/mo** | 2 vCPU, 4GB RAM, 40GB disk | EU-based, excellent value |
-| **[DigitalOcean](https://www.digitalocean.com/)** | $4-6/mo | 1 vCPU, 512MB-1GB RAM, 10-25GB | Simple, well-documented |
-| **[Vultr](https://www.vultr.com/)** | $2.50/mo | 1 vCPU, 512MB RAM | Cheapest paid option |
-
-> **512MB RAM is tight** for this app (Next.js + ffmpeg + Prisma). 1GB+ is
-> comfortable. The Oracle free tier's 24GB is overkill but free.
-
-### Steps (any VPS)
-
-```bash
-# 1. Create a VPS (Ubuntu 22.04 or 24.04). SSH in.
-
-# 2. Install Docker + Docker Compose
-curl -fsSL https://get.docker.com | sh
-sudo usermod -aG docker $USER
-# log out + back in for the group to take effect
-
-# 3. Clone your repo
-git clone <your-repo> hopes-musicbox
-cd hopes-musicbox
-
-# 4. Create your env file
+# SSH into your VPS, then:
+git clone <your-repo> hopes-musicbox && cd hopes-musicbox
 cp deploy/cloud/.env.cloud.example .env.cloud
 nano .env.cloud   # set MUSICBOX_ADMIN_PASSWORD + MUSICBOX_JWT_SECRET
 
-# 5. Launch
 docker compose -f docker-compose.cloud.yml --env-file .env.cloud up -d --build
-
-# 6. Check it's running
-docker compose -f docker-compose.cloud.yml logs -f
 ```
 
-Your app is at `http://YOUR-VPS-IP:3000`.
+App is at `http://YOUR-VPS-IP:3000`. For HTTPS, see
+[`Caddyfile.cloud`](../../Caddyfile.cloud) + the commented Caddy service in
+`docker-compose.cloud.yml`.
 
-### Adding HTTPS (free, with a domain)
+### Railway
 
-If you have a domain:
-
-1. Point an **A record** at your VPS's public IP.
-2. Edit `Caddyfile.cloud` — replace `musicbox.example.com` with your domain.
-3. Uncomment the `caddy` service in `docker-compose.cloud.yml`.
-4. `docker compose -f docker-compose.cloud.yml --env-file .env.cloud up -d`
-
-Caddy obtains + renews a Let's Encrypt certificate automatically. Your app is
-now at `https://musicbox.example.com`.
-
-### Without a domain (Cloudflare proxy)
-
-If you don't have a domain but still want HTTPS:
-
-1. Get a free domain (e.g. from [Freenom](https://freenom.com) — or use a
-   `.tk`/`.ml`), OR use the VPS IP directly over HTTP (fine for personal use).
-2. Alternatively, use **Cloudflare Tunnel** (free) to expose the VPS without
-   opening any ports — same as the home-lab design, just on rented hardware:
-   ```bash
-   docker run -d --name cloudflared --restart unless-stopped \
-     cloudflare/cloudflared:latest tunnel --no-autoupdate run \
-     --token YOUR_TUNNEL_TOKEN
-   ```
-   Point the tunnel at `http://musicbox:3000` (put them on the same Docker
-   network).
+1. Push to GitHub → Railway → Deploy from GitHub repo.
+2. Railway auto-detects the root `Dockerfile`.
+3. Add a persistent volume: Settings → Volumes → `/app/data`.
+4. Set `MUSICBOX_ADMIN_PASSWORD` + `MUSICBOX_JWT_SECRET` variables.
 
 ---
 
-## Option D: Vercel — NOT recommended
+## Option 2: Express + PostgreSQL stack (VPS)
 
-Vercel is great for typical Next.js apps but **does not work well** for
-Hope's Musicbox because:
+This deploys the full `deploy/` Turborepo stack: PostgreSQL + Express API +
+React/Vite SPA + Caddy, as four cooperating containers.
 
-- ❌ **No persistent filesystem** — uploaded audio files would vanish. You'd
-  need to rewrite `src/lib/storage.ts` to use S3/R2/B2 object storage.
-- ❌ **No ffmpeg / yt-dlp** — the YouTube import feature is impossible.
-- ❌ **10-second timeout** on Hobby plan (60s on Pro) — YouTube downloads of
-  long videos would fail.
-- ❌ **No SQLite** — the DB is ephemeral. You'd need a managed PostgreSQL
-  (Neon, Supabase, etc.).
+### Prerequisites
 
-If you really want Vercel, you'd need to:
-1. Set up a managed PostgreSQL (Neon free tier works).
-2. Set up object storage (Cloudflare R2 free tier, 10GB).
-3. Rewrite `storage.ts` to upload/download from R2 instead of the local FS.
-4. Remove the YouTube import feature (or move it to a separate worker).
-5. Change the Prisma provider to `postgresql`.
+- A Linux VPS (Oracle Cloud free tier, Hetzner, DigitalOcean, etc.) with
+  Docker + Docker Compose installed:
+  ```bash
+  curl -fsSL https://get.docker.com | sh
+  sudo usermod -aG docker $USER   # log out + back in after
+  ```
+- (Optional) A domain pointing at the VPS, for automatic HTTPS.
 
-This is a significant rewrite. Use Fly.io or a VPS instead — they run the
-exact same code as your local dev, zero changes needed.
+### Steps
+
+```bash
+# 1. Clone + enter the deploy/ directory
+git clone <your-repo> hopes-musicbox && cd hopes-musicbox/deploy
+
+# 2. Configure environment
+cp .env.example .env
+nano .env
+#   Set:
+#     MUSICBOX_ADMIN_PASSWORD = a strong password
+#     MUSICBOX_JWT_SECRET     = output of `openssl rand -hex 32`
+#     POSTGRES_PASSWORD       = a strong DB password
+#     DOMAIN                  = your domain (e.g. musicbox.example.com)
+#                               or :80 for plain HTTP (no domain)
+
+# 3. Build + launch all four services
+docker compose -f docker-compose.express-cloud.yml --env-file .env up -d --build
+
+# 4. Watch it come up
+docker compose -f docker-compose.express-cloud.yml logs -f backend
+```
+
+Your app is at:
+- `https://<your-domain>` if you set `DOMAIN=musicbox.example.com` (Caddy
+  obtains a Let's Encrypt cert automatically)
+- `http://<vps-ip>` if you set `DOMAIN=:80` (plain HTTP, for testing)
+
+### What runs
+
+| Service | Image | Port | Purpose |
+|---|---|---|---|
+| `db` | `postgres:15-alpine` | internal only | PostgreSQL, data in `pg_data` volume |
+| `backend` | builds `deploy/apps/api` | internal `:8080` | Express + Prisma + ffmpeg + yt-dlp |
+| `frontend` | builds `deploy/apps/frontend` | internal `:80` | nginx serving the Vite SPA |
+| `caddy` | `caddy:alpine` | `:80`, `:443` public | Reverse proxy + auto HTTPS |
+
+All persistent data lives in named volumes (`pg_data`, `audio_data`,
+`artwork_data`) — survives restarts and redeploys.
+
+### Express stack on managed platforms (Fly.io / Railway)
+
+The `docker-compose.express-cloud.yml` is designed for a VPS where one host
+runs all four containers. On managed platforms:
+
+- **Railway**: create four services (one per compose service), add a Postgres
+  plugin instead of the `db` container, set each service's env vars, and point
+  the frontend's nginx at the backend's internal hostname.
+- **Fly.io**: Fly runs one app = one process. You'd deploy the backend and
+  frontend as separate Fly apps, use Fly Postgres for the DB, and put Fly's
+  built-in HTTPS in front (no Caddy needed). This is more setup than Option 1
+  on Fly — that's why Option 1 is recommended for Fly.io.
+
+For managed platforms, **Option 1 (Next.js single container) is simpler**. Use
+Option 2 when you want the Express architecture on a VPS you control.
 
 ---
 
 ## Environment variables reference
 
-| Variable | Required? | Default in Docker | Purpose |
-|---|---|---|---|
-| `MUSICBOX_ADMIN_PASSWORD` | ✅ | — | Your login password (bcrypt-hashed at runtime) |
-| `MUSICBOX_JWT_SECRET` | ✅ | — | Signs JWT auth tokens (use `openssl rand -hex 32`) |
-| `DATABASE_URL` | optional | `file:/app/data/custom.db` | SQLite path; or `postgresql://...` for Postgres |
-| `MUSICBOX_AUDIO_DIR` | optional | `/app/data/audio` | Where audio files are stored |
-| `MUSICBOX_ARTWORK_DIR` | optional | `/app/data/artwork` | Where cover art is stored |
-| `MUSICBOX_YT_DLP_BIN` | optional | `yt-dlp` | Path to yt-dlp binary (already in PATH in Docker) |
-| `MUSICBOX_YT_COOKIES` | optional | (empty) | Path to cookies.txt for YouTube bot-detection workaround |
+### Required (both options)
+
+| Variable | Purpose |
+|---|---|
+| `MUSICBOX_ADMIN_PASSWORD` | Your login password (bcrypt-hashed at runtime) |
+| `MUSICBOX_JWT_SECRET` | Signs JWT auth tokens (`openssl rand -hex 32`) |
+
+### Option 1 (Next.js) — optional
+
+| Variable | Default in Docker | Purpose |
+|---|---|---|
+| `DATABASE_URL` | `file:/app/data/custom.db` | SQLite path; or `postgresql://...` for Postgres |
+| `MUSICBOX_AUDIO_DIR` | `/app/data/audio` | Audio file storage |
+| `MUSICBOX_ARTWORK_DIR` | `/app/data/artwork` | Cover-art storage |
+| `MUSICBOX_YT_COOKIES` | (empty) | Path to cookies.txt for YouTube bot-detection workaround |
+
+### Option 2 (Express) — additional
+
+| Variable | Purpose |
+|---|---|
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | PostgreSQL credentials |
+| `DOMAIN` | Your domain (for Caddy auto-HTTPS) or `:80` for plain HTTP |
 
 ---
 
 ## Backing up your library
 
-Your entire library is the contents of `/app/data` (or your volume mount):
+### Option 1 (Next.js, single volume at `/app/data`)
 
 ```bash
-# On Fly.io
+# Fly.io
 fly ssh sftp get /app/data ./musicbox-backup
 
-# On a VPS (from the host)
-tar czf musicbox-backup-$(date +%F).tar.gz ./data/
-
-# Or just copy the Docker volume
+# VPS (Docker volume named musicbox_data)
 docker run --rm -v musicbox_data:/data -v $(pwd):/backup alpine \
   tar czf /backup/musicbox-backup.tar.gz /data
 ```
 
-The backup contains: the SQLite DB, all audio files, all artwork. Restore by
-copying them back to `/app/data` on a fresh deploy.
+### Option 2 (Express, separate volumes)
+
+```bash
+# On the VPS — back up DB, audio, artwork together
+docker run --rm \
+  -v pg_data:/pg -v audio_data:/audio -v artwork_data:/artwork \
+  -v $(pwd):/backup alpine \
+  tar czf /backup/musicbox-backup.tar.gz /pg /audio /artwork
+
+# Or dump Postgres to SQL (smaller, portable)
+docker compose -f docker-compose.express-cloud.yml exec db \
+  pg_dump -U $POSTGRES_USER $POSTGRES_DB > backup.sql
+```
 
 ---
 
 ## Updating to a new version
 
 ```bash
-# Fly.io
-git pull
-fly deploy
+# Option 1 — Fly.io
+git pull && fly deploy
 
-# VPS
-git pull
-docker compose -f docker-compose.cloud.yml --env-file .env.cloud up -d --build
+# Option 1 — VPS
+git pull && docker compose -f docker-compose.cloud.yml --env-file .env.cloud up -d --build
 
-# Railway
-git push   # auto-deploys
+# Option 2 — VPS
+cd deploy
+git pull && docker compose -f docker-compose.express-cloud.yml --env-file .env up -d --build
 ```
 
-The `prisma db push` in the Docker CMD applies any schema changes
-automatically on boot. Your data (in the volume) is never touched.
+Both options run `prisma db push` on boot, applying any schema changes
+automatically. Your data (in volumes) is never touched.
+
+---
+
+## Why not Vercel / Netlify?
+
+Vercel is great for typical Next.js apps but **does not work** for Hope's
+Musicbox:
+
+- ❌ **No persistent filesystem** — uploaded audio would vanish (would need
+  S3/R2 rewrite of `storage.ts`)
+- ❌ **No ffmpeg / yt-dlp** — YouTube import impossible
+- ❌ **10-60s timeout** — YouTube downloads of long videos would fail
+- ❌ **No SQLite** — DB is ephemeral (would need managed Postgres)
+
+Fly.io and VPS platforms don't have these limitations — they run the exact
+Docker image with persistent storage that survives restarts.
 
 ---
 
 ## Troubleshooting
 
-### "prisma db push" fails on boot
-
-- **SQLite**: make sure the volume is mounted at `/app/data` and is writable.
-  Check: `fly ssh console` → `ls -la /app/data/`.
-- **PostgreSQL**: make sure `DATABASE_URL` is set correctly and the DB is
-  reachable from the container. You also need to change the Prisma provider
-  to `postgresql` in `schema.prisma` before building the image.
+### `prisma db push` fails on boot
+- **SQLite (Option 1)**: ensure the volume is mounted at `/app/data` and
+  writable. `fly ssh console` → `ls -la /app/data/`.
+- **PostgreSQL (Option 2)**: ensure `DATABASE_URL` is correct + the `db`
+  service is healthy before the backend starts (compose handles this with
+  `depends_on: condition: service_healthy`).
 
 ### YouTube import fails ("bot detection")
+Common on datacenter IPs. Fixes:
+1. Export a `cookies.txt` from a logged-in browser, upload to the server,
+   set `MUSICBOX_YT_COOKIES=/app/data/cookies.txt` (Option 1) or mount it
+   into the backend container (Option 2).
+2. Or just upload files instead — file uploads always work.
 
-This happens on datacenter IPs (most cloud providers). Two fixes:
+### Out of memory on large uploads
+ffmpeg transcoding spikes memory. If the container gets killed:
+- **Fly.io**: `fly scale memory 1024`
+- **VPS**: add `mem_limit: 1g` to the service in the compose file
 
-1. **Use cookies**: export a `cookies.txt` from a browser logged into
-   YouTube, upload it to the server, and set `MUSICBOX_YT_COOKIES=/app/data/cookies.txt`.
-2. **Accept it**: file uploads still work perfectly; only YouTube import is
-   affected. You can always import from YouTube on your laptop and the file
-   will be in the cloud library.
-
-### Out of memory (OOM) on large uploads
-
-ffmpeg transcoding can spike memory. If the container gets killed:
-
-- Fly.io: `fly scale memory 1024`
-- VPS: edit `docker-compose.cloud.yml`, add `mem_limit: 1g` to the service
-- Railway: scale up the RAM in the dashboard
-
-### Port 3000 is already in use (VPS)
-
-Change the host port in `docker-compose.cloud.yml`:
-```yaml
-ports:
-  - "8080:3000"   # expose on host port 8080 instead
-```
+### Port already in use (VPS)
+Change the host port in the compose file: `"8080:3000"` instead of `"3000:3000"`.

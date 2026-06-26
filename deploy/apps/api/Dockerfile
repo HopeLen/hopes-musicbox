@@ -35,8 +35,12 @@ FROM node:20-alpine AS runner
 WORKDIR /app
 
 # tini gives us proper PID-1 signal handling so the process shuts down cleanly
-# when `docker compose down` is called.
-RUN apk add --no-cache tini
+# when `docker compose down` is called. ffmpeg + yt-dlp are needed for the
+# YouTube import feature (yt-dlp downloads; ffmpeg transcodes to mp3).
+RUN apk add --no-cache tini ffmpeg wget ca-certificates \
+    && wget -qO /usr/local/bin/yt-dlp \
+       https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp \
+    && chmod +x /usr/local/bin/yt-dlp
 
 # Copy built artifacts + production deps + prisma schema (needed at runtime
 # so `prisma db push` / `prisma migrate deploy` work inside the container).
@@ -50,7 +54,10 @@ RUN mkdir -p /app/audio /app/artwork
 
 ENV NODE_ENV=production
 ENV PORT=8080
+ENV MUSICBOX_AUDIO_DIR=/app/audio
+ENV MUSICBOX_ARTWORK_DIR=/app/artwork
 EXPOSE 8080
 
+# Run the DB migration on boot, then start the server.
 ENTRYPOINT ["/sbin/tini", "--"]
-CMD ["node", "dist/index.js"]
+CMD ["sh", "-c", "npx prisma db push --skip-generate && node dist/index.js"]

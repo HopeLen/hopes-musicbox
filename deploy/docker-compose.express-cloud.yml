@@ -1,0 +1,120 @@
+# docker-compose.express-cloud.yml
+#
+# Cloud deployment of the ORIGINAL ARCHITECTURE from deploy/:
+#   PostgreSQL 15  +  Express+Prisma API  +  React/Vite SPA  +  Caddy (HTTPS)
+#
+# This is the Turborepo/Express/PostgreSQL stack — the one in deploy/apps/api +
+# deploy/apps/frontend — adapted for the cloud:
+#   - Named volumes instead of /mnt/musicbox/ bind mounts (portable across hosts)
+#   - No cloudflared service (cloud platforms provide their own HTTPS ingress,
+#     or Caddy handles it with Let's Encrypt)
+#   - Sensible env defaults so it boots with minimal configuration
+#
+# Compare with docker-compose.cloud.yml (repo root) which deploys the Next.js
+# app as a single container. Both are valid; this one matches the original spec.
+#
+# ─────────────────────────────────────────────────────────────────────────────
+# Quick start (any VPS with Docker):
+#   1. git clone <repo> && cd hopes-musicbox/deploy
+#   2. cp .env.example .env  &&  edit it (set passwords!)
+#   3. docker compose -f docker-compose.express-cloud.yml --env-file .env up -d --build
+#
+# The app is then at https://<domain> (if you set up Caddy + DNS) or
+# http://<vps-ip> (Caddy serves :80 directly).
+#
+# ─────────────────────────────────────────────────────────────────────────────
+# On Fly.io / Railway: each service below maps to a separate "machine" /
+# "service" — deploy them individually. See deploy/cloud/README.md § "Express
+# stack on managed platforms" for details.
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: musicbox-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-musicbox}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-musicbox}
+      POSTGRES_DB: ${POSTGRES_DB:-musicbox}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    # NOT publishing 5432 — only reachable inside the docker network.
+    networks:
+      - musicbox-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-musicbox} -d ${POSTGRES_DB:-musicbox}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: musicbox-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-musicbox}:${POSTGRES_PASSWORD:-musicbox}@db:5432/${POSTGRES_DB:-musicbox}?schema=public
+      MUSICBOX_ADMIN_PASSWORD: ${MUSICBOX_ADMIN_PASSWORD}
+      MUSICBOX_JWT_SECRET: ${MUSICBOX_JWT_SECRET}
+      MUSICBOX_AUDIO_DIR: /app/audio
+      MUSICBOX_ARTWORK_DIR: /app/artwork
+      NODE_ENV: production
+      PORT: "8080"
+    volumes:
+      # Persistent audio + artwork (survives restarts/redeploys)
+      - audio_data:/app/audio
+      - artwork_data:/app/artwork
+    expose:
+      - "8080"
+    networks:
+      - musicbox-net
+
+  frontend:
+    build:
+      context: ./apps/frontend
+      dockerfile: Dockerfile
+    container_name: musicbox-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    expose:
+      - "80"
+    networks:
+      - musicbox-net
+
+  caddy:
+    image: caddy:alpine
+    container_name: musicbox-caddy
+    restart: unless-stopped
+    depends_on:
+      - frontend
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      # Caddyfile reads {$DOMAIN}. Use your domain for auto-HTTPS, or :80 for
+      # plain HTTP (local/dev).
+      DOMAIN: ${DOMAIN:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - musicbox-net
+
+volumes:
+  pg_data:
+  audio_data:
+  artwork_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  musicbox-net:
+    driver: bridge

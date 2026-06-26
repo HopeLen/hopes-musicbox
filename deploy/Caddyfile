@@ -7,6 +7,9 @@
 # Caddy issues and renews a Let's Encrypt TLS cert automatically for the
 # domain below — no manual certbot needed.
 #
+# The site hostname is read from the $DOMAIN env var (set in .env). For local
+# testing without a domain, set DOMAIN=:80 to serve plain HTTP on port 80.
+#
 # ALTERNATIVE: if you front this with a Cloudflare Tunnel in "Full (strict)"
 # mode you can install a Cloudflare Origin CA cert and serve it directly:
 #   1. Generate an Origin CA cert in the Cloudflare dashboard.
@@ -14,35 +17,36 @@
 #      (see the commented volume in docker-compose.yml).
 #   3. Uncomment the `tls` line inside the site block below.
 #
-# The site hostname here must match the DNS record Cloudflare Tunnel routes
-# to this box. Replace "hopes-musicbox.mydomain.com" with your real domain.
+# Examples:
+#   DOMAIN=musicbox.example.com   -> https://musicbox.example.com (auto Let's Encrypt)
+#   DOMAIN=:80                    -> http://localhost (local/dev, no TLS)
 
-hopes-musicbox.mydomain.com {
-	encode gzip zstd
+{$DOMAIN} {
+        encode gzip zstd
 
-	@api path /api/*
-	reverse_proxy @api backend:8080 {
-		# Streaming responses (audio) can be long-lived; flush headers immediately
-		# so the <audio> element sees Content-Range/Accept-Ranges right away.
-		flush_interval -1
-	}
+        @api path /api/*
+        reverse_proxy @api backend:8080 {
+                # Streaming responses (audio) can be long-lived; flush headers immediately
+                # so the <audio> element sees Content-Range/Accept-Ranges right away.
+                flush_interval -1
+        }
 
-	# Everything else -> the SPA. SPA route fallback is handled by nginx's
-	# try_files inside the frontend container.
-	reverse_proxy frontend:80
+        # Everything else -> the SPA. SPA route fallback is handled by nginx's
+        # try_files inside the frontend container.
+        reverse_proxy frontend:80
 
-	# Optional: explicit TLS cert (Cloudflare Origin CA / your own).
-	# tls /etc/caddy/cert.pem /etc/caddy/key.pem
+        # Optional: explicit TLS cert (Cloudflare Origin CA / your own).
+        # tls /etc/caddy/cert.pem /etc/caddy/key.pem
 
-	# Reasonable defaults for a media-heavy site.
-	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		Referrer-Policy "strict-origin-when-cross-origin"
-		X-Content-Type-Options "nosniff"
-	}
+        # Reasonable defaults for a media-heavy site.
+        header {
+                Strict-Transport-Security "max-age=31536000; includeSubDomains"
+                Referrer-Policy "strict-origin-when-cross-origin"
+                X-Content-Type-Options "nosniff"
+        }
 
-	log {
-		output stdout
-		format console
-	}
+        log {
+                output stdout
+                format console
+        }
 }
