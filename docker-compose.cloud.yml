@@ -1,0 +1,55 @@
+# docker-compose.cloud.yml — Hope's Musicbox on any VPS
+#
+# The simplest possible cloud deployment: one container, one volume, one port.
+# Works on any Linux VPS (Oracle Cloud Free Tier, Hetzner, DigitalOcean, etc.)
+# that has Docker + Docker Compose installed.
+#
+# Quick start:
+#   1. SSH into your VPS
+#   2. git clone <your-repo> && cd hopes-musicbox
+#   3. cp deploy/cloud/.env.cloud.example .env.cloud  &&  edit it
+#   4. docker compose -f docker-compose.cloud.yml --env-file .env.cloud up -d --build
+#
+# The app is then at http://YOUR-VPS-IP:3000
+# For HTTPS, see the Caddyfile.cloud + the second service below.
+
+services:
+  musicbox:
+    build: .
+    container_name: musicbox
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      # All persistent data (DB + audio + artwork) lives here
+      - musicbox_data:/app/data
+    environment:
+      MUSICBOX_ADMIN_PASSWORD: ${MUSICBOX_ADMIN_PASSWORD}
+      MUSICBOX_JWT_SECRET: ${MUSICBOX_JWT_SECRET}
+      # Optional: override if you want PostgreSQL instead of SQLite
+      # DATABASE_URL: ${DATABASE_URL}
+      # MUSICBOX_AUDIO_DIR: /app/data/audio
+      # MUSICBOX_ARTWORK_DIR: /app/data/artwork
+
+  # ───────── Optional: Caddy for automatic HTTPS ─────────
+  # Uncomment this block if you have a domain pointing at your VPS and want
+  # automatic Let's Encrypt certificates. Otherwise just use port 3000 directly
+  # or put Cloudflare's free proxy in front.
+  #
+  # caddy:
+  #   image: caddy:alpine
+  #   restart: unless-stopped
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   volumes:
+  #     - ./Caddyfile.cloud:/etc/caddy/Caddyfile:ro
+  #     - caddy_data:/data
+  #     - caddy_config:/config
+  #   depends_on:
+  #     - musicbox
+
+volumes:
+  musicbox_data:
+  # caddy_data:
+  # caddy_config:

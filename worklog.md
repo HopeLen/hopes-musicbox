@@ -248,3 +248,31 @@ Work Log (verify):
 Stage Summary:
 - Complete React Native (Expo) mobile app in /mobile (runnable with `npx expo start`).
 - Live in-browser mobile preview accessible via the Web/Mobile toggle in the header — fully interactive, real audio playback.
+
+---
+Task ID: 10 (cloud deployment)
+Agent: main (orchestrator)
+Task: Cloud deployment configs + guide (Fly.io / Railway / VPS) for users who can't self-host
+
+Work Log:
+- Dockerfile (repo root): multi-stage build — deps → build (prisma generate + next build) → tools (ffmpeg + yt-dlp binary) → runner (standalone server). Bundles ffmpeg + yt-dlp so YouTube import works. All persistent data under /app/data (SQLite DB + audio + artwork). CMD runs `prisma db push` on boot then `node server.js`.
+- .dockerignore: excludes node_modules, .next, .env, db/, storage/, logs, screenshots, deploy/, mobile/, scripts/ to keep the build context clean + prevent secret leaks.
+- fly.toml: Fly.io config — persistent volume (musicbox_data → /app/data), auto HTTPS, auto stop/start machines (saves free tier), 512MB RAM.
+- docker-compose.cloud.yml: single-container VPS deploy — builds from Dockerfile, mounts musicbox_data volume, reads env from .env.cloud. Optional Caddy service (commented) for HTTPS.
+- Caddyfile.cloud: reverse proxy with auto Let's Encrypt + flush_interval -1 for streaming.
+- deploy/cloud/.env.cloud.example: template for MUSICBOX_ADMIN_PASSWORD + MUSICBOX_JWT_SECRET.
+- deploy/cloud/README.md: comprehensive guide covering:
+  - TL;DR comparison table (Fly.io free / Oracle free / Railway $5 / Hetzner €4)
+  - Option A: Fly.io (detailed 8-step walkthrough + backup commands)
+  - Option B: Railway (git push + volume + optional PostgreSQL)
+  - Option C: VPS (Oracle/Hetzner/DO — Docker Compose + optional Caddy HTTPS + Cloudflare Tunnel option)
+  - Option D: Vercel (NOT recommended — explains why: no persistent FS, no ffmpeg, 10s timeout)
+  - Env var reference table
+  - Backup/restore instructions
+  - Update workflow
+  - Troubleshooting (prisma errors, YouTube bot-detection on cloud IPs, OOM)
+- Updated main README.md: added cloud-deployment callout at the top + new TOC entry + full Cloud deployment section with comparison table + quick-start commands.
+
+Stage Summary:
+- Zero-code-change cloud deployment is ready. The app runs as-is on Fly.io (free), Railway, any VPS.
+- Key insight documented: Vercel/serverless doesn't work (no persistent FS, no ffmpeg, timeouts) — use Fly.io or VPS instead.

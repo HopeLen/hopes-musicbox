@@ -21,6 +21,12 @@ React Native mobile app can be added later.
 > the live app is a faithful preview of what `docker compose up` will give you
 > on your home lab.
 
+> **Can't self-host?** The app also ships as a single Docker container
+> (`Dockerfile`) with ffmpeg + yt-dlp bundled, ready to deploy on **Fly.io**
+> (free tier), **Railway**, **Render**, or any **VPS** (Oracle Cloud free
+> tier, Hetzner, DigitalOcean). See **[`deploy/cloud/README.md`](deploy/cloud/README.md)**
+> for step-by-step cloud deployment instructions.
+
 ---
 
 ## Table of Contents
@@ -38,11 +44,12 @@ React Native mobile app can be added later.
 11. [Project structure](#project-structure)
 12. [Running locally (the live Next.js app)](#running-locally-the-live-nextjs-app)
 13. [Production self-hosting (the `deploy/` stack)](#production-self-hosting-the-deploy-stack)
-14. [Configuration reference (environment variables)](#configuration-reference-environment-variables)
-15. [Backing up & maintaining your library](#backing-up--maintaining-your-library)
-16. [Adding a React Native mobile app later](#adding-a-react-native-mobile-app-later)
-17. [Troubleshooting](#troubleshooting)
-18. [Roadmap / known limits](#roadmap--known-limits)
+14. [**Cloud deployment (Fly.io / Railway / VPS)**](#cloud-deployment-flyio--railway--vps)
+15. [Configuration reference (environment variables)](#configuration-reference-environment-variables)
+16. [Backing up & maintaining your library](#backing-up--maintaining-your-library)
+17. [Adding a React Native mobile app later](#adding-a-react-native-mobile-app-later)
+18. [Troubleshooting](#troubleshooting)
+19. [Roadmap / known limits](#roadmap--known-limits)
 
 ---
 
@@ -797,6 +804,39 @@ cd deploy
 docker compose up -d --build          # rebuilds changed services
 docker compose exec backend bun run prisma:migrate   # if schema changed
 ```
+
+---
+
+## Cloud deployment (Fly.io / Railway / VPS)
+
+Don't have a home lab? The app ships as a **single Docker container** with
+ffmpeg + yt-dlp bundled — it runs on any cloud platform that gives you
+persistent storage + Docker. **No code changes needed.**
+
+| Platform | Cost | Best for |
+|---|---|---|
+| **Fly.io** | Free tier (~$2/mo after) | Persistent volumes, no timeouts — **best fit** |
+| **Oracle Cloud** | Free forever | Always-free ARM VPS (24GB RAM) |
+| **Railway** | ~$5/mo | Easiest "git push → deployed" |
+| **Hetzner / DO** | €4-6/mo | Cheap VPS with full control |
+
+**Quick start (Fly.io, free):**
+```bash
+fly launch --no-deploy
+fly volumes create musicbox_data --size 1
+fly secrets set MUSICBOX_ADMIN_PASSWORD="your-password"
+fly secrets set MUSICBOX_JWT_SECRET="$(openssl rand -hex 32)"
+fly deploy
+fly open
+```
+
+→ **Full step-by-step for all platforms: [`deploy/cloud/README.md`](deploy/cloud/README.md)**
+
+Key files:
+- [`Dockerfile`](Dockerfile) — Next.js standalone + ffmpeg + yt-dlp
+- [`fly.toml`](fly.toml) — Fly.io config with persistent volume
+- [`docker-compose.cloud.yml`](docker-compose.cloud.yml) — VPS one-command deploy
+- [`Caddyfile.cloud`](Caddyfile.cloud) — optional automatic HTTPS for VPS
 
 ---
 

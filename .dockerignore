@@ -1,0 +1,38 @@
+# Files NOT to copy into the Docker build context.
+# Keeps the image small + avoids leaking secrets / sandbox-specific paths.
+
+node_modules
+.next
+.git
+.gitignore
+
+# Local env + data (must not leak into the image)
+.env
+.env.local
+.env.*.local
+db/
+storage/
+download/
+upload/
+
+# Logs + screenshots
+*.log
+dev.log
+server.log
+preview-*.png
+
+# Platform-specific
+Dockerfile
+docker-compose*.yml
+fly.toml
+.dockerignore
+
+# Docs + reference stacks (not needed in the runtime image)
+README.md
+worklog.md
+deploy/
+mobile/
+scripts/
+examples/
+skills/
+.zscripts/

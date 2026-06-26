@@ -1,0 +1,32 @@
+# Caddyfile.cloud — Optional HTTPS reverse proxy for the VPS deployment.
+#
+# 1. Point your domain's A record at your VPS's public IP.
+# 2. Replace "musicbox.example.com" below with your domain.
+# 3. Uncomment the caddy service in docker-compose.cloud.yml.
+# 4. docker compose -f docker-compose.cloud.yml up -d
+#
+# Caddy obtains + renews a Let's Encrypt certificate automatically.
+
+musicbox.example.com {
+    encode gzip zstd
+
+    # /api/songs/:id/stream — flush headers immediately so Range streaming works
+    @api path /api/*
+    reverse_proxy @api musicbox:3000 {
+        flush_interval -1
+    }
+
+    # Everything else -> the Next.js app
+    reverse_proxy musicbox:3000
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        X-Content-Type-Options "nosniff"
+    }
+
+    log {
+        output stdout
+        format console
+    }
+}
